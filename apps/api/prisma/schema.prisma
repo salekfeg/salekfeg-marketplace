@@ -1,7 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Salekfeg database schema (PostgreSQL).
+// Phase 2 starts with the identity tables only. More tables come in later phases.
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +8,49 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// The roles a person can hold on the platform.
+enum Role {
+  CUSTOMER
+  RESTAURANT_OWNER
+  HOME_CHEF
+  ADMIN
+}
+
+// Lets an administrator block an account without deleting its history.
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+// One row per person. This is the single login identity for the whole platform.
+model User {
+  id              String        @id @default(uuid())
+  email           String        @unique // always stored in lowercase by the API
+  passwordHash    String // never the real password
+  firstName       String
+  lastName        String
+  phone           String?
+  emailVerifiedAt DateTime?
+  status          AccountStatus @default(ACTIVE)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  roles UserRole[]
+
+  @@map("users")
+}
+
+// One row per role a person holds. A person can hold several roles.
+model UserRole {
+  id        String   @id @default(uuid())
+  userId    String
+  role      Role
+  grantedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@map("user_roles")
 }
