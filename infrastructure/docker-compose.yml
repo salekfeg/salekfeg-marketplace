@@ -1,0 +1,23 @@
+name: salekfeg
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: salekfeg-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: salekfeg
+      POSTGRES_PASSWORD: salekfeg_dev_password
+      POSTGRES_DB: salekfeg_dev
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - salekfeg_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U salekfeg -d salekfeg_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  salekfeg_pgdata:
