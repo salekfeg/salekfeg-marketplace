@@ -1,23 +1,28 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
   Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
+import { CurrentUser } from './current-user.decorator.js';
 import { LoginDto } from './login.dto.js';
 import { RegisterDto } from './register.dto.js';
+import { SessionAuthGuard } from './session-auth.guard.js';
 import {
   clearSessionCookie,
   extractSessionToken,
   setSessionCookie,
 } from './session-cookie.js';
 import { SessionsService } from './sessions.service.js';
+import type { AuthenticatedUser } from './sessions.service.js';
 
 @Controller('auth')
 export class AuthController {
@@ -48,6 +53,7 @@ export class AuthController {
       ipAddress: req.ip,
     });
 
+    // The token travels only in the HttpOnly cookie, never in the response body.
     setSessionCookie(res, token, expiresAt);
     return { user };
   }
@@ -60,12 +66,18 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const token = extractSessionToken(req);
-
     if (token) {
       await this.sessions.revoke(token);
     }
 
     clearSessionCookie(res);
     return { message: 'Logged out' };
+  }
+
+  // Who am I? Only works with a valid session.
+  @UseGuards(SessionAuthGuard)
+  @Get('me')
+  me(@CurrentUser() user: AuthenticatedUser) {
+    return { user };
   }
 }
