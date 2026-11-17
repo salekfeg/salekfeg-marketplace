@@ -19,10 +19,7 @@ export class HealthController {
     } catch (error) {
       // Log the real reason on the server only. Never send it to the caller.
       this.logger.error('Database health check failed', error);
-      throw new ServiceUnavailableException({
-        status: 'error',
-        database: 'down',
-      });
+      throw new ServiceUnavailableException('Database is unavailable');
     }
 
     return {
