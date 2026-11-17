@@ -1,5 +1,5 @@
 // Salekfeg database schema (PostgreSQL).
-// Phase 2 starts with the identity tables only. More tables come in later phases.
+// Phase 3 adds sessions. More tables come in later phases.
 
 generator client {
   provider = "prisma-client"
@@ -37,7 +37,8 @@ model User {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  roles UserRole[]
+  roles    UserRole[]
+  sessions Session[]
 
   @@map("users")
 }
@@ -53,4 +54,22 @@ model UserRole {
 
   @@unique([userId, role])
   @@map("user_roles")
+}
+
+// One row per logged-in device or browser. Logging out deletes the row.
+model Session {
+  id         String   @id @default(uuid())
+  userId     String
+  tokenHash  String   @unique // SHA-256 hash of the session token. The token itself is never stored.
+  userAgent  String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+  expiresAt  DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
 }
