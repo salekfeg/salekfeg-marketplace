@@ -1,9 +1,13 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
   Post,
   Req,
   Res,
@@ -16,6 +20,7 @@ import { CurrentUser } from './current-user.decorator.js';
 import { LoginDto } from './login.dto.js';
 import { RegisterDto } from './register.dto.js';
 import { SessionAuthGuard } from './session-auth.guard.js';
+import type { AuthenticatedRequest } from './session-auth.guard.js';
 import {
   clearSessionCookie,
   extractSessionToken,
@@ -79,5 +84,46 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthenticatedUser) {
     return { user };
+  }
+
+  // The logged-in user's own active sessions. The user id comes from the session,
+  // never from the request, so nobody can ask for someone else's list.
+  @UseGuards(SessionAuthGuard)
+  @Get('sessions')
+  async listSessions(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const sessions = await this.sessions.listForUser(user.id);
+
+    return {
+      sessions: sessions.map((session) => ({
+        ...session,
+        current: session.id === req.sessionId,
+      })),
+    };
+  }
+
+  // Ends one of the logged-in user's own sessions. A session that belongs to
+  // someone else and a session that does not exist both get the same 404.
+  @UseGuards(SessionAuthGuard)
+  @Delete('sessions/:id')
+  async revokeSession(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const removed = await this.sessions.revokeOwned(user.id, id);
+    if (!removed) {
+      throw new NotFoundException('Session not found');
+    }
+
+    // If they ended the session they are using, clear its cookie as well.
+    if (id === req.sessionId) {
+      clearSessionCookie(res);
+    }
+
+    return { message: 'Session ended' };
   }
 }

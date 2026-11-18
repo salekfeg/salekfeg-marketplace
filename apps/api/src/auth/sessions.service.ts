@@ -1,4 +1,3 @@
-
 import { Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { AccountStatus, Role } from '../generated/prisma/client.js';
@@ -23,6 +22,16 @@ export interface AuthenticatedUser {
 export interface ValidatedSession {
   sessionId: string;
   user: AuthenticatedUser;
+}
+
+// What a person may see about their own sessions. The token hash is never included.
+export interface SessionSummary {
+  id: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  createdAt: Date;
+  lastUsedAt: Date;
+  expiresAt: Date;
 }
 
 // Only this hash is stored. The token itself exists only in the user's cookie or header.
@@ -91,6 +100,31 @@ export class SessionsService {
         roles: session.user.roles.map((userRole) => userRole.role),
       },
     };
+  }
+
+  // Lists one user's own active sessions. "select" keeps the token hash out.
+  listForUser(userId: string): Promise<SessionSummary[]> {
+    return this.prisma.session.findMany({
+      where: { userId, expiresAt: { gt: new Date() } },
+      select: {
+        id: true,
+        userAgent: true,
+        ipAddress: true,
+        createdAt: true,
+        lastUsedAt: true,
+        expiresAt: true,
+      },
+      orderBy: { lastUsedAt: 'desc' },
+    });
+  }
+
+  // Ends one session, but only if it belongs to this user. The ownership check is
+  // part of the database query itself, so it cannot be forgotten or bypassed.
+  async revokeOwned(userId: string, sessionId: string): Promise<boolean> {
+    const result = await this.prisma.session.deleteMany({
+      where: { id: sessionId, userId },
+    });
+    return result.count > 0;
   }
 
   async revoke(token: string): Promise<void> {
