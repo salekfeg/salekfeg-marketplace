@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 /* Salekfeg initial design direction. These are project colours, not confirmed brand guidelines. */
 :root {
@@ -6,6 +8,8 @@
   --foreground: #252525; /* charcoal */
   --card: #ffffff;
   --card-foreground: #252525;
+  --popover: #ffffff;
+  --popover-foreground: #252525;
   --primary: #e87524; /* primary orange */
   --primary-foreground: #252525; /* charcoal text keeps good contrast on orange */
   --primary-dark: #b8530f; /* for orange text on light backgrounds */
@@ -13,8 +17,13 @@
   --secondary-foreground: #252525;
   --muted: #f6e7d6;
   --muted-foreground: #5c5349;
+  --accent: #f6e7d6;
+  --accent-foreground: #252525;
+  --destructive: #c62828;
   --border: #ecd9c2;
+  --input: #d9c3a8;
   --ring: #e87524;
+  --radius: 0.75rem;
 }
 
 @theme inline {
@@ -22,6 +31,8 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-dark: var(--primary-dark);
@@ -29,26 +40,40 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
   --color-border: var(--border);
+  --color-input: var(--input);
   --color-ring: var(--ring);
 
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Body text uses Plus Jakarta Sans. Headings use Fraunces. */
   --font-sans: var(--font-body);
-  --font-display: var(--font-heading);
+  --font-heading: var(--font-display);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-body), system-ui, sans-serif;
-}
-
-h1,
-h2,
-h3 {
-  font-family: var(--font-heading), Georgia, serif;
-}
-
-:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading), Georgia, serif;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }

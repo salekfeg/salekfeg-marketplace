@@ -9,7 +9,7 @@ const bodyFont = Plus_Jakarta_Sans({
 });
 
 const headingFont = Fraunces({
-  variable: "--font-heading",
+  variable: "--font-display",
   subsets: ["latin"],
 });
 

@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
 
 // TEMPORARY design check page. It will be replaced by the real homepage.
@@ -14,19 +15,20 @@ export default function DesignCheckPage() {
         {siteConfig.tagline}
       </p>
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        <button
-          type="button"
-          className="rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground transition-colors hover:bg-secondary"
-        >
-          Order food
-        </button>
-        <button
-          type="button"
-          className="rounded-full border border-border bg-card px-6 py-3 font-semibold text-foreground transition-colors hover:bg-muted"
-        >
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <Button className="h-11 rounded-full px-6 text-base">Order food</Button>
+        <Button variant="outline" className="h-11 rounded-full px-6 text-base">
           Find a home chef
-        </button>
+        </Button>
+        <Button variant="secondary" className="h-11 rounded-full px-6 text-base">
+          Secondary
+        </Button>
+        <Button variant="ghost" className="h-11 rounded-full px-6 text-base">
+          Ghost
+        </Button>
+        <Button variant="destructive" className="h-11 rounded-full px-6 text-base">
+          Destructive
+        </Button>
       </div>
 
       <div className="mt-12 grid gap-4 sm:grid-cols-2">
