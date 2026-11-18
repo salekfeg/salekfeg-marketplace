@@ -1,26 +1,54 @@
 @import "tailwindcss";
 
+/* Salekfeg initial design direction. These are project colours, not confirmed brand guidelines. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fff4e8; /* warm cream */
+  --foreground: #252525; /* charcoal */
+  --card: #ffffff;
+  --card-foreground: #252525;
+  --primary: #e87524; /* primary orange */
+  --primary-foreground: #252525; /* charcoal text keeps good contrast on orange */
+  --primary-dark: #b8530f; /* for orange text on light backgrounds */
+  --secondary: #f59e0b; /* secondary orange */
+  --secondary-foreground: #252525;
+  --muted: #f6e7d6;
+  --muted-foreground: #5c5349;
+  --border: #ecd9c2;
+  --ring: #e87524;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-dark: var(--primary-dark);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading), Georgia, serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
