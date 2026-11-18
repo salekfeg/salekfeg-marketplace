@@ -70,7 +70,7 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-heading), Georgia, serif;
+    font-family: var(--font-display), Georgia, serif;
   }
   :focus-visible {
     outline: 2px solid var(--ring);

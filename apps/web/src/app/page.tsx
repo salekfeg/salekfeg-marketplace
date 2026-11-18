@@ -4,7 +4,7 @@ import { siteConfig } from "@/config/site";
 // TEMPORARY design check page. It will be replaced by the real homepage.
 export default function DesignCheckPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+    <div className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
       <p className="text-sm font-semibold uppercase tracking-widest text-primary-dark">
         Temporary design check
       </p>
@@ -53,6 +53,6 @@ export default function DesignCheckPage() {
         <span className="h-10 w-10 rounded-full bg-foreground" title="Charcoal" />
         <span className="h-10 w-10 rounded-full border border-border bg-card" title="White" />
       </div>
-    </main>
+    </div>
   );
 }
