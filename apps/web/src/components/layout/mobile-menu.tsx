@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { Menu, X } from "lucide-react";
+import { AuthActions } from "@/components/auth/auth-actions";
 import { Button } from "@/components/ui/button";
-import { authNav, mainNav } from "@/config/navigation";
+import { mainNav } from "@/config/navigation";
 
 // The menu for phones and small tablets. The desktop navigation lives in SiteHeader.
 export function MobileMenu() {
@@ -57,21 +58,8 @@ export function MobileMenu() {
             ))}
           </ul>
         </nav>
-        <div className="mt-4 flex flex-col gap-3">
-          <Button
-            asChild
-            variant="outline"
-            className="h-11 rounded-full text-base"
-          >
-            <Link href={authNav.login.href} onClick={close}>
-              {authNav.login.label}
-            </Link>
-          </Button>
-          <Button asChild className="h-11 rounded-full text-base">
-            <Link href={authNav.signup.href} onClick={close}>
-              {authNav.signup.label}
-            </Link>
-          </Button>
+        <div className="mt-4">
+          <AuthActions layout="mobile" onNavigate={close} />
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import Link from "next/link";
+import { AuthActions } from "@/components/auth/auth-actions";
 import { MobileMenu } from "@/components/layout/mobile-menu";
-import { Button } from "@/components/ui/button";
-import { authNav, mainNav } from "@/config/navigation";
+import { mainNav } from "@/config/navigation";
 import { siteConfig } from "@/config/site";
 
 export function SiteHeader() {
@@ -40,17 +40,8 @@ export function SiteHeader() {
             </ul>
           </nav>
 
-          <div className="hidden items-center gap-2 md:flex">
-            <Button
-              asChild
-              variant="ghost"
-              className="h-10 rounded-full px-5 text-sm"
-            >
-              <Link href={authNav.login.href}>{authNav.login.label}</Link>
-            </Button>
-            <Button asChild className="h-10 rounded-full px-5 text-sm">
-              <Link href={authNav.signup.href}>{authNav.signup.label}</Link>
-            </Button>
+          <div className="hidden md:block">
+            <AuthActions layout="desktop" />
           </div>
 
           <MobileMenu />
