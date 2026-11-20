@@ -1,5 +1,6 @@
 // Salekfeg database schema (PostgreSQL).
-// Phase 3 adds sessions. More tables come in later phases.
+// Phase 3 added identity and sessions. Phase 4 adds restaurants, menus and chef profiles.
+// More tables come in later phases.
 
 generator client {
   provider = "prisma-client"
@@ -24,6 +25,22 @@ enum AccountStatus {
   SUSPENDED
 }
 
+// Where a restaurant or a chef profile is in the approval process.
+// Only APPROVED ones are shown to the public.
+enum ListingStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum MenuItemAvailability {
+  AVAILABLE
+  SOLD_OUT
+  UNAVAILABLE
+}
+
 // One row per person. This is the single login identity for the whole platform.
 model User {
   id              String        @id @default(uuid())
@@ -37,8 +54,10 @@ model User {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  roles    UserRole[]
-  sessions Session[]
+  roles       UserRole[]
+  sessions    Session[]
+  restaurant  Restaurant?
+  chefProfile ChefProfile?
 
   @@map("users")
 }
@@ -72,4 +91,119 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
+}
+
+// One row per restaurant. One owner per restaurant, and one restaurant per owner for now.
+model Restaurant {
+  id              String        @id @default(uuid())
+  ownerId         String        @unique
+  name            String
+  slug            String        @unique // URL-friendly name, for example "mama-put-kitchen"
+  description     String?
+  cuisines        String[] // plain text labels, for example "Nigerian"
+  phone           String?
+  email           String?
+  addressLine     String?
+  city            String?
+  postcode        String?
+  imageUrl        String? // an address only. Real uploads come in a later phase.
+  status          ListingStatus @default(DRAFT)
+  rejectionReason String?
+  submittedAt     DateTime?
+  reviewedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  // A user who owns a restaurant cannot be deleted until the restaurant is dealt with.
+  owner      User           @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  categories MenuCategory[]
+  items      MenuItem[]
+
+  @@index([status, city])
+  @@map("restaurants")
+}
+
+// A group of dishes on a restaurant's menu, for example "Soups".
+model MenuCategory {
+  id           String   @id @default(uuid())
+  restaurantId String
+  name         String
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  items      MenuItem[]
+
+  @@unique([restaurantId, name])
+  @@index([restaurantId])
+  @@map("menu_categories")
+}
+
+// One dish. The price is a whole number of pence, so 850 means 8.50 pounds.
+model MenuItem {
+  id           String               @id @default(uuid())
+  restaurantId String
+  categoryId   String
+  name         String
+  description  String?
+  priceInPence Int
+  availability MenuItemAvailability @default(AVAILABLE)
+  imageUrl     String?
+  sortOrder    Int                  @default(0)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  restaurant Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  // A category that still has dishes in it cannot be deleted.
+  category   MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([restaurantId])
+  @@index([categoryId])
+  @@map("menu_items")
+}
+
+// One row per home chef. One profile per user.
+model ChefProfile {
+  id                String        @id @default(uuid())
+  userId            String        @unique
+  displayName       String
+  slug              String        @unique
+  bio               String?
+  yearsOfExperience Int?
+  specialities      String[]
+  cuisines          String[]
+  serviceAreas      String[] // plain text places, for example "Manchester"
+  photoUrl          String? // an address only. Real uploads come in a later phase.
+  status            ListingStatus @default(DRAFT)
+  rejectionReason   String?
+  submittedAt       DateTime?
+  reviewedAt        DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  // A user who has a chef profile cannot be deleted until the profile is dealt with.
+  user     User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  packages ChefPackage[]
+
+  @@index([status])
+  @@map("chef_profiles")
+}
+
+// A service package a chef offers. The price is only a guide. The final price is agreed in the booking.
+model ChefPackage {
+  id                     String   @id @default(uuid())
+  chefProfileId          String
+  name                   String
+  description            String?
+  indicativePriceInPence Int
+  isActive               Boolean  @default(true)
+  sortOrder              Int      @default(0)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  chefProfile ChefProfile @relation(fields: [chefProfileId], references: [id], onDelete: Cascade)
+
+  @@index([chefProfileId])
+  @@map("chef_packages")
 }
