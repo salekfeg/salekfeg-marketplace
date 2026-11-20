@@ -31,6 +31,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Behind a hosting proxy every visitor can look like one IP address, so the proxy setting must be configured (Phase 11)
 - [ ] Re-tune the Argon2id password settings on the real server (Phase 11)
 - [ ] How the future mobile app receives its session token (decide when we reach the mobile app)
+- [ ] Make the audit log append-only at the database level too (block UPDATE and DELETE on audit_logs for the API's database user). Today it is append-only only because the API has no code that edits it.
 
 ## Website
 - [ ] Logged-in users visiting /login or /signup should be redirected, and login should return people to the page they were on

@@ -1,6 +1,6 @@
 // Salekfeg database schema (PostgreSQL).
-// Phase 3 added identity and sessions. Phase 4 adds restaurants, menus and chef profiles.
-// More tables come in later phases.
+// Phase 3 added identity and sessions. Phase 4 added restaurants, menus and chef profiles.
+// Phase 5 adds the audit log. More tables come in later phases.
 
 generator client {
   provider = "prisma-client"
@@ -58,6 +58,7 @@ model User {
   sessions    Session[]
   restaurant  Restaurant?
   chefProfile ChefProfile?
+  auditLogs   AuditLog[]
 
   @@map("users")
 }
@@ -206,4 +207,26 @@ model ChefPackage {
 
   @@index([chefProfileId])
   @@map("chef_packages")
+}
+
+// One row per sensitive action, for example "an admin approved this restaurant".
+// Rows are only ever added. The API has no way to edit or delete them.
+// Never put passwords, tokens, session values or card details in "metadata".
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String? // the user who did it. Empty if that user was later deleted, or for system actions.
+  action     String // a short label, for example "restaurant.approved"
+  targetType String // what it was done to, for example "restaurant"
+  targetId   String
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  // If the actor's account is ever deleted, the record of the action stays.
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+  @@map("audit_logs")
 }
