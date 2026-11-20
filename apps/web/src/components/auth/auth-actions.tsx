@@ -33,7 +33,17 @@ export function AuthActions({
   if (status === "authenticated" && user) {
     return (
       <div className={groupClass}>
-        <p className="text-sm font-medium">Hi, {user.firstName}</p>
+        <Link
+          href="/account"
+          onClick={onNavigate}
+          className={
+            mobile
+              ? "rounded-lg px-2 py-2 text-lg font-medium hover:bg-muted"
+              : "rounded-full px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
+          }
+        >
+          Hi, {user.firstName}
+        </Link>
         <Button
           type="button"
           variant="outline"
