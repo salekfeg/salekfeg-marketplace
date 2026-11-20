@@ -10,10 +10,13 @@ import {
 } from "react";
 import { getCurrentUser, logOut, type AuthUser } from "@/lib/auth-api";
 
-type AuthStatus = "loading" | "authenticated" | "anonymous";
+type AuthState = {
+  status: "loading" | "authenticated" | "anonymous";
+  user: AuthUser | null;
+};
 
 type AuthContextValue = {
-  status: AuthStatus;
+  status: AuthState["status"];
   user: AuthUser | null;
   // Asks the API who is logged in. Returns the user, or null when nobody is.
   refresh: () => Promise<AuthUser | null>;
@@ -22,22 +25,27 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Asks the API who is logged in. It only fetches. It never sets state.
+async function fetchAuthState(): Promise<AuthState> {
+  try {
+    const { user } = await getCurrentUser();
+    return { status: "authenticated", user };
+  } catch {
+    // A 401 means nobody is logged in. Network trouble shows the logged-out header too.
+    return { status: "anonymous", user: null };
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<{
-    status: AuthStatus;
-    user: AuthUser | null;
-  }>({ status: "loading", user: null });
+  const [state, setState] = useState<AuthState>({
+    status: "loading",
+    user: null,
+  });
 
   const refresh = useCallback(async (): Promise<AuthUser | null> => {
-    try {
-      const { user } = await getCurrentUser();
-      setState({ status: "authenticated", user });
-      return user;
-    } catch {
-      // A 401 means nobody is logged in. Network trouble shows the logged-out header too.
-      setState({ status: "anonymous", user: null });
-      return null;
-    }
+    const next = await fetchAuthState();
+    setState(next);
+    return next.user;
   }, []);
 
   const signOut = useCallback(async () => {
@@ -49,32 +57,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await refresh();
   }, [refresh]);
 
+  // Runs once when the site loads. State is set inside the callback, after the answer arrives.
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
-  /*useEffect(() => {
     let cancelled = false;
-
-    async function checkAuthentication() {
-        try {
-        const { user } = await getCurrentUser();
-
-        if (!cancelled) {
-            setState({ status: "authenticated", user });
-        }
-        } catch {
-        if (!cancelled) {
-            setState({ status: "anonymous", user: null });
-        }
-        }
-    }
-
-    void checkAuthentication();
-
+    void fetchAuthState().then((next) => {
+      if (!cancelled) setState(next);
+    });
     return () => {
-        cancelled = true;
+      cancelled = true;
     };
-    }, []);*/
+  }, []);
 
   const value = useMemo(
     () => ({ status: state.status, user: state.user, refresh, signOut }),
