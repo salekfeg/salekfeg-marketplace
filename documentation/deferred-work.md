@@ -23,7 +23,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 
 ## Security and accounts
 - [ ] Email verification and password reset (Phase 10, needs the email service)
-- [ ] A safe way to create the first administrator: a script run on the owner's own machine (moved earlier to the start of Phase 5, because restaurant approval needs an admin)
+- [x] A safe way to create the first administrator: a script run on the owner's own machine (moved earlier to the start of Phase 5, because restaurant approval needs an admin)
 - [ ] Audit logging of sensitive actions (moved earlier to the start of Phase 5, because approvals are sensitive actions)
 - [ ] Two-factor login for administrators (before launch)
 - [ ] "Log out of all devices", and ending all sessions when a user is suspended (the service method exists, nothing calls it yet)
@@ -32,6 +32,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Re-tune the Argon2id password settings on the real server (Phase 11)
 - [ ] How the future mobile app receives its session token (decide when we reach the mobile app)
 - [ ] Make the audit log append-only at the database level too (block UPDATE and DELETE on audit_logs for the API's database user). Today it is append-only only because the API has no code that edits it.
+- [ ] The admin script only creates NEW accounts. It does not promote existing ones (decided: admins use a separate account). Before launch, run it against the real database with a different password, and add two-factor login for admins.
 
 ## Website
 - [ ] Logged-in users visiting /login or /signup should be redirected, and login should return people to the page they were on
