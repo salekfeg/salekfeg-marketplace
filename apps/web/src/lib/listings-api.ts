@@ -41,6 +41,29 @@ export type RestaurantDetail = RestaurantSummary & {
   categories: MenuCategory[];
 };
 
+export type ChefSummary = {
+  id: string;
+  displayName: string;
+  slug: string;
+  bio: string | null;
+  yearsOfExperience: number | null;
+  specialities: string[];
+  cuisines: string[];
+  serviceAreas: string[];
+  photoUrl: string | null;
+};
+
+export type ChefPackage = {
+  id: string;
+  name: string;
+  description: string | null;
+  indicativePriceInPence: number;
+};
+
+export type ChefDetail = ChefSummary & {
+  packages: ChefPackage[];
+};
+
 export function fetchRestaurants(query: {
   city?: string;
   cuisine?: string;
@@ -61,4 +84,24 @@ export function fetchRestaurant(slug: string) {
   return apiRequest<RestaurantDetail>(
     `/restaurants/${encodeURIComponent(slug)}`,
   );
+}
+
+export function fetchChefs(query: {
+  area?: string;
+  cuisine?: string;
+  page?: number;
+}) {
+  const params = new URLSearchParams();
+  if (query.area) params.set("area", query.area);
+  if (query.cuisine) params.set("cuisine", query.cuisine);
+  if (query.page && query.page > 1) params.set("page", String(query.page));
+  const queryString = params.toString();
+
+  return apiRequest<Paged<ChefSummary>>(
+    `/chefs${queryString ? `?${queryString}` : ""}`,
+  );
+}
+
+export function fetchChef(slug: string) {
+  return apiRequest<ChefDetail>(`/chefs/${encodeURIComponent(slug)}`);
 }
