@@ -41,6 +41,10 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Homepage still has its own copy of the numbered steps. Point it at the shared Steps component.
 - [ ] Contact form (needs the email service, Phase 10)
 - [ ] Review the homepage, About and Help wording (all placeholder copy)
+- [ ] Server-side listing requests all reach the API from the website server's single IP address, so all visitors share the API's 100-requests-per-minute limit. Fix before launch (caching with "use cache", or forwarding the visitor's IP and setting the proxy trust).
+- [ ] Per-restaurant and per-chef page titles and search-engine metadata (the detail pages use a fixed title for now)
+- [ ] Show real photos: needs the image service and the allowed image addresses in the website's Next.js config
+- [ ] Check whether a missing restaurant page returns a real 404 status or a "soft" 404 when streamed (tested in Task 111)
 
 ## Legal
 - [ ] Terms and conditions and Privacy policy: the pages are outlines only. A qualified UK legal professional must write or review them (UK GDPR, consumer rights, marketplace terms) before launch.
