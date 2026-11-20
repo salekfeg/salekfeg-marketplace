@@ -23,8 +23,8 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 
 ## Security and accounts
 - [ ] Email verification and password reset (Phase 10, needs the email service)
-- [ ] A safe way to create the first administrator: a script run on the owner's own machine (start of Phase 9)
-- [ ] Audit logging of sensitive actions (start of Phase 9)
+- [ ] A safe way to create the first administrator: a script run on the owner's own machine (moved earlier to the start of Phase 5, because restaurant approval needs an admin)
+- [ ] Audit logging of sensitive actions (moved earlier to the start of Phase 5, because approvals are sensitive actions)
 - [ ] Two-factor login for administrators (before launch)
 - [ ] "Log out of all devices", and ending all sessions when a user is suspended (the service method exists, nothing calls it yet)
 - [ ] Rate-limit counters currently live in the API's memory. They reset on restart and are not shared between servers (move to Redis, Phase 10 or 11)
@@ -45,6 +45,8 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Per-restaurant and per-chef page titles and search-engine metadata (the detail pages use a fixed title for now)
 - [ ] Show real photos: needs the image service and the allowed image addresses in the website's Next.js config
 - [x] Missing restaurant page: checked. Streamed pages answer 200 but Next.js adds a noindex tag, as its docs describe. Not a problem. A crawler may get a true 404 (not verified locally).
+- [ ] Sign up entry points: "Sign up as a customer", "Join as a restaurant", "Join as a home chef". All create a customer account, and the last two lead into the application form. Build together with "return people to the page they were on", once the application pages exist.
+- [ ] Add "Other African" and "Other Caribbean" to the cuisine list (apps/web/src/config/listings.ts) so it matches the homepage
 
 ## Legal
 - [ ] Terms and conditions and Privacy policy: the pages are outlines only. A qualified UK legal professional must write or review them (UK GDPR, consumer rights, marketplace terms) before launch.
