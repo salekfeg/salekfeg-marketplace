@@ -1,0 +1,164 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { ListingStatus, MenuItemAvailability } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type { ListChefsQuery, ListRestaurantsQuery } from './listing-queries.dto.js';
+
+const DEFAULT_PAGE_SIZE = 12;
+
+export const NOT_FOUND_MESSAGE = 'Not found';
+
+// "select" lists exactly which columns may leave the API. Anything not listed
+// (owner id, email, phone, rejection reason, review dates) can never be sent by accident.
+const restaurantCardSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  description: true,
+  cuisines: true,
+  city: true,
+  imageUrl: true,
+} as const;
+
+const chefCardSelect = {
+  id: true,
+  displayName: true,
+  slug: true,
+  bio: true,
+  yearsOfExperience: true,
+  specialities: true,
+  cuisines: true,
+  serviceAreas: true,
+  photoUrl: true,
+} as const;
+
+function pagingFrom(query: { page?: number; pageSize?: number }) {
+  const page = query.page ?? 1;
+  const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
+  return { page, pageSize, skip: (page - 1) * pageSize, take: pageSize };
+}
+
+@Injectable()
+export class ListingsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async listRestaurants(query: ListRestaurantsQuery) {
+    const { page, pageSize, skip, take } = pagingFrom(query);
+
+    const where = {
+      status: ListingStatus.APPROVED,
+      ...(query.city
+        ? { city: { equals: query.city, mode: 'insensitive' as const } }
+        : {}),
+      ...(query.cuisine ? { cuisines: { has: query.cuisine } } : {}),
+    };
+
+    const [items, total] = await Promise.all([
+      this.prisma.restaurant.findMany({
+        where,
+        select: restaurantCardSelect,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        skip,
+        take,
+      }),
+      this.prisma.restaurant.count({ where }),
+    ]);
+
+    return { items, total, page, pageSize };
+  }
+
+  async getRestaurant(slug: string) {
+    const restaurant = await this.prisma.restaurant.findFirst({
+      where: { slug, status: ListingStatus.APPROVED },
+      select: {
+        ...restaurantCardSelect,
+        addressLine: true,
+        postcode: true,
+        categories: {
+          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+          select: {
+            id: true,
+            name: true,
+            items: {
+              // Unavailable dishes are hidden from the public menu.
+              where: {
+                availability: {
+                  in: [
+                    MenuItemAvailability.AVAILABLE,
+                    MenuItemAvailability.SOLD_OUT,
+                  ],
+                },
+              },
+              orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+              select: {
+                id: true,
+                name: true,
+                description: true,
+                priceInPence: true,
+                availability: true,
+                imageUrl: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    // A draft, pending, rejected, suspended or missing restaurant all look the same.
+    if (!restaurant) {
+      throw new NotFoundException(NOT_FOUND_MESSAGE);
+    }
+    return restaurant;
+  }
+
+  async listChefs(query: ListChefsQuery) {
+    const { page, pageSize, skip, take } = pagingFrom(query);
+
+    const where = {
+      status: ListingStatus.APPROVED,
+      ...(query.area
+        ? {
+            serviceAreas: { has: query.area },
+          }
+        : {}),
+      ...(query.cuisine ? { cuisines: { has: query.cuisine } } : {}),
+    };
+
+    const [items, total] = await Promise.all([
+      this.prisma.chefProfile.findMany({
+        where,
+        select: chefCardSelect,
+        orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
+        skip,
+        take,
+      }),
+      this.prisma.chefProfile.count({ where }),
+    ]);
+
+    return { items, total, page, pageSize };
+  }
+
+  async getChef(slug: string) {
+    const chef = await this.prisma.chefProfile.findFirst({
+      where: { slug, status: ListingStatus.APPROVED },
+      select: {
+        ...chefCardSelect,
+        packages: {
+          // Inactive packages are hidden from the public profile.
+          where: { isActive: true },
+          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            indicativePriceInPence: true,
+          },
+        },
+      },
+    });
+
+    if (!chef) {
+      throw new NotFoundException(NOT_FOUND_MESSAGE);
+    }
+    return chef;
+  }
+}

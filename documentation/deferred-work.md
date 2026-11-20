@@ -19,6 +19,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Orders, carts, chef bookings, payments, refunds, payouts, reviews, disputes, availability calendars (Phases 7 to 10)
 - [ ] The API must check that a menu item's category belongs to the same restaurant (tested)
 - [ ] Demo seed data: local only, clearly labelled, never in production
+- [ ] Chef service-area filter matches an area label exactly (case-sensitive). Improve it when we have a proper list of areas.
 
 ## Security and accounts
 - [ ] Email verification and password reset (Phase 10, needs the email service)
