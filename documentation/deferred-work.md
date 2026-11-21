@@ -39,6 +39,8 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] How the future mobile app receives its session token (decide when we reach the mobile app)
 - [ ] Make the audit log append-only at the database level too (block UPDATE and DELETE on audit_logs for the API's database user). Today it is append-only only because the API has no code that edits it.
 - [ ] The admin script only creates NEW accounts. It does not promote existing ones (decided: admins use a separate account). Before launch, run it against the real database with a different password, and add two-factor login for admins.
+- [ ] Email-based "forgot password" for everyone (Phase 10). Until then admins use the reset script, and customers have no reset.
+- [ ] Point create-admin.ts at the shared prompt.ts helper (it still has its own copy of the keyboard code)
 
 ## Website
 - [ ] Logged-in users visiting /login or /signup should be redirected, and login should return people to the page they were on
