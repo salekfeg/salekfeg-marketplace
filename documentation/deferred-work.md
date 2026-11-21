@@ -22,7 +22,10 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Chef service-area filter matches an area label exactly (case-sensitive). Improve it when we have a proper list of areas.
 - [ ] Require a verified email before a restaurant application can be created or submitted (needs email verification, Phase 10)
 - [ ] Edits to an approved restaurant go live immediately (decided). Consider re-approval when the name or address changes, and review whether a rename should ever change the web address.
-- [ ] Applications should record who reviewed them (reviewer id) once the admin review API exists
+- [x] Applications record who reviewed them: the reviewer is the actorId on the audit entries restaurant.approved, restaurant.rejected, restaurant.suspended and restaurant.reinstated. There is no separate column.
+- [ ] The reason shown to an owner for a suspension is stored in the field called rejectionReason. Rename it to statusReason when convenient.
+- [ ] Email the owner when their application is approved or rejected (Phase 10)
+- [ ] Decide what approval should do if the owner's account is suspended
 
 ## Security and accounts
 - [ ] Email verification and password reset (Phase 10, needs the email service)
