@@ -20,6 +20,9 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] The API must check that a menu item's category belongs to the same restaurant (tested)
 - [ ] Demo seed data: local only, clearly labelled, never in production
 - [ ] Chef service-area filter matches an area label exactly (case-sensitive). Improve it when we have a proper list of areas.
+- [ ] Require a verified email before a restaurant application can be created or submitted (needs email verification, Phase 10)
+- [ ] Edits to an approved restaurant go live immediately (decided). Consider re-approval when the name or address changes, and review whether a rename should ever change the web address.
+- [ ] Applications should record who reviewed them (reviewer id) once the admin review API exists
 
 ## Security and accounts
 - [ ] Email verification and password reset (Phase 10, needs the email service)
