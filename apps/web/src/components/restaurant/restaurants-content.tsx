@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Pagination } from "@/components/listings/pagination";
-import { RestaurantCard } from "@/components/restaurants/restaurant-card";
-import { RestaurantFilters } from "@/components/restaurants/restaurant-filters";
+import { RestaurantCard } from "@/components/restaurant/restaurant-card";
+import { RestaurantFilters } from "@/components/restaurant/restaurant-filters";
 import {
   fetchRestaurants,
   type Paged,

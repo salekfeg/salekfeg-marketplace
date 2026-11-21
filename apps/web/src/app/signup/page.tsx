@@ -1,22 +1,85 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
 import { SignupForm } from "@/components/auth/signup-form";
 import { PageIntro } from "@/components/layout/page-intro";
+import { safeNextPath } from "@/lib/safe-redirect";
+import type { RawSearchParams } from "@/lib/search-params";
 
 export const metadata: Metadata = {
   title: "Sign up",
   description: "Create your account to order food and book home chefs.",
 };
 
-export default function SignupPage() {
+const RESTAURANT_PATH = "/dashboard/restaurant";
+
+// searchParams is request-time data, so it is read inside a Suspense boundary.
+async function SignupContent({
+  searchParams,
+}: {
+  searchParams: Promise<RawSearchParams>;
+}) {
+  const raw = await searchParams;
+  const next = safeNextPath(raw.next);
+  const asRestaurant = next === RESTAURANT_PATH;
+
+  const tabClass = (active: boolean) =>
+    `rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
+      active ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+    }`;
+
+  return (
+    <div className="space-y-6">
+      <nav
+        aria-label="Account type"
+        className="flex w-fit gap-1 rounded-full border border-border bg-card p-1"
+      >
+        <Link
+          href="/signup"
+          aria-current={asRestaurant ? undefined : "page"}
+          className={tabClass(!asRestaurant)}
+        >
+          Customer
+        </Link>
+        <Link
+          href={`/signup?next=${encodeURIComponent(RESTAURANT_PATH)}`}
+          aria-current={asRestaurant ? "page" : undefined}
+          className={tabClass(asRestaurant)}
+        >
+          Restaurant owner
+        </Link>
+      </nav>
+
+      {asRestaurant ? (
+        <p className="text-sm text-muted-foreground">
+          Everyone starts with a customer account. After you log in, you will go
+          straight to your restaurant application.
+        </p>
+      ) : null}
+
+      <SignupForm next={next} />
+    </div>
+  );
+}
+
+export default function SignupPage(props: PageProps<"/signup">) {
   return (
     <>
       <PageIntro
         eyebrow="Sign up"
         title="Create your account"
-        text="One account for ordering food and booking home chefs."
+        text="One account for ordering food, booking home chefs and listing your restaurant."
       />
       <div className="mx-auto w-full max-w-xl px-6 pb-16">
-        <SignupForm />
+        <Suspense
+          fallback={
+            <p role="status" className="text-muted-foreground">
+              Loading...
+            </p>
+          }
+        >
+          <SignupContent searchParams={props.searchParams} />
+        </Suspense>
       </div>
     </>
   );

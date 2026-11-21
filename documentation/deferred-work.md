@@ -43,7 +43,8 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Point create-admin.ts at the shared prompt.ts helper (it still has its own copy of the keyboard code)
 
 ## Website
-- [ ] Logged-in users visiting /login or /signup should be redirected, and login should return people to the page they were on
+- [ ] Logged-in users visiting /login or /signup should be redirected away from them
+- [x] Login returns people to the page they were on, using a safe "next" path (Task 125)
 - [ ] Automated tests for the website (it only has lint and build checks so far)
 - [ ] Colour contrast check with a real tool, and an accessibility review
 - [ ] Optional dark mode (removed for now, so everything uses the brand palette)
@@ -55,8 +56,8 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Per-restaurant and per-chef page titles and search-engine metadata (the detail pages use a fixed title for now)
 - [ ] Show real photos: needs the image service and the allowed image addresses in the website's Next.js config
 - [x] Missing restaurant page: checked. Streamed pages answer 200 but Next.js adds a noindex tag, as its docs describe. Not a problem. A crawler may get a true 404 (not verified locally).
-- [ ] Sign up entry points: "Sign up as a customer", "Join as a restaurant", "Join as a home chef". All create a customer account, and the last two lead into the application form. Build together with "return people to the page they were on", once the application pages exist.
-- [ ] Add "Other African" and "Other Caribbean" to the cuisine list (apps/web/src/config/listings.ts) so it matches the homepage
+- [ ] Sign up entry point for home chefs ("Join as a home chef"). The customer and restaurant entry points exist (Task 125). Add the chef one when chef applications exist.
+- [x] Add "Other African" and "Other Caribbean" to the cuisine list (apps/web/src/config/listings.ts) so it matches the homepage
 
 ## Legal
 - [ ] Terms and conditions and Privacy policy: the pages are outlines only. A qualified UK legal professional must write or review them (UK GDPR, consumer rights, marketplace terms) before launch.

@@ -43,7 +43,7 @@ function messagesFromError(status: number, data: unknown): string[] {
 }
 
 type RequestOptions = {
-  method?: "GET" | "POST" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
 };
 

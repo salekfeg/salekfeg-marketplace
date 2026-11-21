@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AccountLinks } from "@/components/account/account-links";
 import { AccountView } from "@/components/account/account-view";
 import { PageIntro } from "@/components/layout/page-intro";
 
@@ -12,8 +13,9 @@ export default function AccountPage() {
   return (
     <>
       <PageIntro eyebrow="Account" title="Your account" />
-      <div className="mx-auto w-full max-w-3xl px-6 pb-16">
+      <div className="mx-auto w-full max-w-3xl space-y-6 px-6 pb-16">
         <AccountView />
+        <AccountLinks />
       </div>
     </>
   );

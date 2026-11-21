@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageIntro } from "@/components/layout/page-intro";
 import { ListingSkeleton } from "@/components/listings/listing-skeleton";
-import { RestaurantsContent } from "@/components/restaurants/restaurants-content";
+import { RestaurantsContent } from "@/components/restaurant/restaurants-content";
 
 export const metadata: Metadata = {
   title: "Restaurants",

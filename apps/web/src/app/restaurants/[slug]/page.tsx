@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DetailSkeleton } from "@/components/listings/listing-skeleton";
-import { RestaurantView } from "@/components/restaurants/restaurant-view";
+import { RestaurantView } from "@/components/restaurant/restaurant-view";
 
 // A fixed title for now. A title with the restaurant's name comes later.
 export const metadata: Metadata = {

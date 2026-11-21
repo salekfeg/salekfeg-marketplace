@@ -7,13 +7,14 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { logIn } from "@/lib/auth-api";
+import { withNext } from "@/lib/safe-redirect";
 
 const inputClass =
   "mt-1 block w-full rounded-xl border border-input bg-card px-4 py-3 text-base outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/30";
 
 type FieldErrors = Partial<Record<"email" | "password", string>>;
 
-export function LoginForm() {
+export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
   const { refresh } = useAuth();
   const [values, setValues] = useState({ email: "", password: "" });
@@ -49,7 +50,7 @@ export function LoginForm() {
         return;
       }
 
-      router.push("/");
+      router.push(next);
     } catch (error) {
       setFormErrors(
         error instanceof ApiError
@@ -145,7 +146,7 @@ export function LoginForm() {
       <p className="text-center text-sm text-muted-foreground">
         New here?{" "}
         <Link
-          href="/signup"
+          href={withNext("/signup", next)}
           className="font-medium text-primary-dark underline underline-offset-4"
         >
           Create an account

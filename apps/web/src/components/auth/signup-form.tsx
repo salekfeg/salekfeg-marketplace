@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { registerAccount } from "@/lib/auth-api";
+import { withNext } from "@/lib/safe-redirect";
 
 const inputClass =
   "mt-1 block w-full rounded-xl border border-input bg-card px-4 py-3 text-base outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/30";
@@ -40,7 +41,7 @@ function validate(values: {
   return errors;
 }
 
-export function SignupForm() {
+export function SignupForm({ next }: { next: string }) {
   const [values, setValues] = useState({
     firstName: "",
     lastName: "",
@@ -100,7 +101,7 @@ export function SignupForm() {
           If this email can be registered, your account is ready. You can now log in.
         </p>
         <Button asChild className="mt-5 h-11 rounded-full px-6">
-          <Link href="/login">Go to log in</Link>
+          <Link href={withNext("/login", next)}>Go to log in</Link>
         </Button>
       </div>
     );
@@ -254,7 +255,7 @@ export function SignupForm() {
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link
-          href="/login"
+          href={withNext("/login", next)}
           className="font-medium text-primary-dark underline underline-offset-4"
         >
           Log in

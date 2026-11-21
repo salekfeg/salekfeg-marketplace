@@ -1,0 +1,29 @@
+"use client";
+
+import Link from "next/link";
+import { useAuth } from "@/components/auth/auth-provider";
+
+// Shortcuts on the Account page. Only shown to logged-in users.
+export function AccountLinks() {
+  const { status, user } = useAuth();
+  if (status !== "authenticated" || !user) return null;
+
+  const isOwner = user.roles.includes("RESTAURANT_OWNER");
+
+  return (
+    <section className="rounded-2xl border border-border bg-card p-6">
+      <h2 className="text-xl font-semibold">Your restaurant</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {isOwner
+          ? "Manage your restaurant."
+          : "List your restaurant on the marketplace, or check the status of your application."}
+      </p>
+      <Link
+        href="/dashboard/restaurant"
+        className="mt-3 inline-block font-medium text-primary-dark underline underline-offset-4"
+      >
+        {isOwner ? "Go to your restaurant" : "Restaurant application"}
+      </Link>
+    </section>
+  );
+}
