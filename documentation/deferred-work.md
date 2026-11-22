@@ -58,6 +58,8 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [x] Missing restaurant page: checked. Streamed pages answer 200 but Next.js adds a noindex tag, as its docs describe. Not a problem. A crawler may get a true 404 (not verified locally).
 - [ ] Sign up entry point for home chefs ("Join as a home chef"). The customer and restaurant entry points exist (Task 125). Add the chef one when chef applications exist.
 - [x] Add "Other African" and "Other Caribbean" to the cuisine list (apps/web/src/config/listings.ts) so it matches the homepage
+- [ ] The admin review page is minimal: four status tabs, no search, no drafts. It grows into the full dashboard in Phase 9, with an Admin link in the header for administrators.
+- [ ] Approval grants the restaurant owner role and suspension does not remove it (intended for now). Review this when the owner dashboard depends on the role.
 
 ## Legal
 - [ ] Terms and conditions and Privacy policy: the pages are outlines only. A qualified UK legal professional must write or review them (UK GDPR, consumer rights, marketplace terms) before launch.

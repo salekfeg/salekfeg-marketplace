@@ -8,6 +8,24 @@ export function AccountLinks() {
   const { status, user } = useAuth();
   if (status !== "authenticated" || !user) return null;
 
+  // Administrators use a separate account, so they see the admin link and nothing else here.
+  if (user.roles.includes("ADMIN")) {
+    return (
+      <section className="rounded-2xl border border-border bg-card p-6">
+        <h2 className="text-xl font-semibold">Administration</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Review restaurant applications.
+        </p>
+        <Link
+          href="/admin"
+          className="mt-3 inline-block font-medium text-primary-dark underline underline-offset-4"
+        >
+          Go to administration
+        </Link>
+      </section>
+    );
+  }
+
   const isOwner = user.roles.includes("RESTAURANT_OWNER");
 
   return (
