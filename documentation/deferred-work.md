@@ -26,6 +26,10 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] The reason shown to an owner for a suspension is stored in the field called rejectionReason. Rename it to statusReason when convenient.
 - [ ] Email the owner when their application is approved or rejected (Phase 10)
 - [ ] Decide what approval should do if the owner's account is suspended
+- [ ] Orders (Phase 7) must keep their own copy of each dish's name and price, so deleting or editing a dish never changes or breaks an old order. Dishes are hard-deleted today because no orders exist yet.
+- [ ] Menu limits (20 categories, 200 dishes) are checked just before the write, so two simultaneous requests could slip one extra through. Harmless, but tighten if it ever matters.
+- [ ] Menu writes check that the restaurant is approved just before the write, not inside it, so a suspension at the same instant could let one last edit through.
+- [ ] Menu extras left out for now: drag-and-drop ordering (dishes sort by name), dish photos (with image uploads), bulk import.
 
 ## Security and accounts
 - [ ] Email verification and password reset (Phase 10, needs the email service)
