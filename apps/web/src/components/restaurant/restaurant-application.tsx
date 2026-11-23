@@ -383,10 +383,13 @@ export function RestaurantApplication() {
               >
                 View your public page
               </Link>
-              <span className="text-muted-foreground">
-                {" "}
-                Menu management is coming soon.
-              </span>
+              <span className="text-muted-foreground"> · </span>
+              <Link
+                href="/dashboard/restaurant/menu"
+                className="font-medium text-primary-dark underline underline-offset-4"
+              >
+                Manage your menu
+              </Link>
             </p>
           ) : null}
         </section>

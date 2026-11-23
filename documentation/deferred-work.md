@@ -30,6 +30,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Menu limits (20 categories, 200 dishes) are checked just before the write, so two simultaneous requests could slip one extra through. Harmless, but tighten if it ever matters.
 - [ ] Menu writes check that the restaurant is approved just before the write, not inside it, so a suspension at the same instant could let one last edit through.
 - [ ] Menu extras left out for now: drag-and-drop ordering (dishes sort by name), dish photos (with image uploads), bulk import.
+- [ ] The public restaurant API returns empty categories. The website hides them, but the API should leave them out too.
 
 ## Security and accounts
 - [ ] Email verification and password reset (Phase 10, needs the email service)
@@ -64,6 +65,8 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [x] Add "Other African" and "Other Caribbean" to the cuisine list (apps/web/src/config/listings.ts) so it matches the homepage
 - [ ] The admin review page is minimal: four status tabs, no search, no drafts. It grows into the full dashboard in Phase 9, with an Admin link in the header for administrators.
 - [ ] Approval grants the restaurant owner role and suspension does not remove it (intended for now). Review this when the owner dashboard depends on the role.
+- [ ] Automated tests for the website, including the price conversion in lib/price.ts (checked by hand with a Node script for now)
+- [ ] After approval the owner's role only appears after logging in again (the session holds the roles it was created with). Consider refreshing roles on each request.
 
 ## Legal
 - [ ] Terms and conditions and Privacy policy: the pages are outlines only. A qualified UK legal professional must write or review them (UK GDPR, consumer rights, marketplace terms) before launch.
