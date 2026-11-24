@@ -1,0 +1,127 @@
+import { createHash } from 'node:crypto';
+import {
+  buildImageUrl,
+  isCoverPublicIdFor,
+  newCoverPublicId,
+  signParams,
+  stringToSign,
+} from './cloudinary-signature.js';
+
+const ID = '11111111-1111-4111-8111-111111111111';
+const OTHER_ID = '22222222-2222-4222-8222-222222222222';
+const RANDOM = 'abcdef012345';
+
+describe('stringToSign', () => {
+  it('sorts the parameters by name and joins them as name=value', () => {
+    expect(
+      stringToSign({ timestamp: 1315060510, public_id: 'sample_image' }),
+    ).toBe('public_id=sample_image&timestamp=1315060510');
+  });
+
+  it('leaves out file, cloud_name, resource_type and api_key', () => {
+    expect(
+      stringToSign({
+        timestamp: 1,
+        file: 'x',
+        cloud_name: 'c',
+        resource_type: 'image',
+        api_key: '123',
+      }),
+    ).toBe('timestamp=1');
+  });
+
+  it('leaves out empty, null and undefined values', () => {
+    expect(
+      stringToSign({ timestamp: 1, tags: '', folder: null, eager: undefined }),
+    ).toBe('timestamp=1');
+  });
+
+  it('joins lists with commas and drops an empty list', () => {
+    expect(
+      stringToSign({ allowed_formats: ['jpg', 'png'], timestamp: 1 }),
+    ).toBe('allowed_formats=jpg,png&timestamp=1');
+    expect(stringToSign({ allowed_formats: [], timestamp: 1 })).toBe(
+      'timestamp=1',
+    );
+  });
+});
+
+describe('signParams', () => {
+  it("matches the SHA-1 example in Cloudinary's own documentation", () => {
+    expect(signParams({ timestamp: 1315060510 }, 'abcd', 'sha1')).toBe(
+      'a21ad0f63beb4de2e5575204b79ab90bffb02c10',
+    );
+  });
+
+  it('uses SHA-256 by default', () => {
+    const expected = createHash('sha256')
+      .update('timestamp=1315060510abcd')
+      .digest('hex');
+
+    expect(signParams({ timestamp: 1315060510 }, 'abcd')).toBe(expected);
+  });
+
+  it('gives a 40 character signature for SHA-1 and a 64 character one for SHA-256', () => {
+    expect(signParams({ timestamp: 1 }, 'abcd', 'sha1')).toHaveLength(40);
+    expect(signParams({ timestamp: 1 }, 'abcd', 'sha256')).toHaveLength(64);
+  });
+
+  it('gives a different signature when any signed value or the secret changes', () => {
+    const base = signParams({ public_id: 'a', timestamp: 1 }, 'secret');
+
+    expect(signParams({ public_id: 'b', timestamp: 1 }, 'secret')).not.toBe(base);
+    expect(signParams({ public_id: 'a', timestamp: 2 }, 'secret')).not.toBe(base);
+    expect(signParams({ public_id: 'a', timestamp: 1 }, 'other')).not.toBe(base);
+  });
+});
+
+describe('cover image names', () => {
+  it('builds the name from the restaurant id and a random part', () => {
+    expect(newCoverPublicId(ID, RANDOM)).toBe(`restaurants/${ID}/cover-${RANDOM}`);
+  });
+
+  it('makes a different random part each time', () => {
+    const first = newCoverPublicId(ID);
+    const second = newCoverPublicId(ID);
+
+    expect(first).not.toBe(second);
+    expect(first).toMatch(new RegExp(`^restaurants/${ID}/cover-[0-9a-f]{12}$`));
+  });
+
+  it.each(['../etc', 'not-a-uuid', ''])(
+    'refuses a restaurant id that is not a UUID: "%s"',
+    (bad) => {
+      expect(() => newCoverPublicId(bad, RANDOM)).toThrow();
+    },
+  );
+
+  it('refuses a random part that is not 12 lowercase hex characters', () => {
+    expect(() => newCoverPublicId(ID, 'short')).toThrow();
+  });
+
+  it('accepts a name that belongs to the restaurant', () => {
+    expect(isCoverPublicIdFor(ID, newCoverPublicId(ID, RANDOM))).toBe(true);
+  });
+
+  it("refuses another restaurant's image name", () => {
+    expect(isCoverPublicIdFor(ID, newCoverPublicId(OTHER_ID, RANDOM))).toBe(false);
+  });
+
+  it.each([
+    `restaurants/${ID}/cover-abc`,
+    `restaurants/${ID}/cover-${RANDOM}.jpg`,
+    `restaurants/${ID}/x/cover-${RANDOM}`,
+    `restaurants/${ID}/cover-ABCDEF012345`,
+    `../restaurants/${ID}/cover-${RANDOM}`,
+  ])('refuses a name with the wrong shape: %s', (bad) => {
+    expect(isCoverPublicIdFor(ID, bad)).toBe(false);
+  });
+});
+
+describe('buildImageUrl', () => {
+  it('builds the address from our cloud name and the file name', () => {
+    expect(buildImageUrl('salekfeg', `restaurants/${ID}/cover-${RANDOM}`)).toBe(
+      `https://res.cloudinary.com/salekfeg/image/upload/f_auto,q_auto/restaurants/${ID}/cover-${RANDOM}`,
+    );
+  });
+});

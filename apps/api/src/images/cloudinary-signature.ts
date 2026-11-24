@@ -1,0 +1,81 @@
+import { createHash, randomBytes } from 'node:crypto';
+
+export type SignatureAlgorithm = 'sha1' | 'sha256';
+
+export type SignableValue =
+  | string
+  | number
+  | boolean
+  | readonly string[]
+  | null
+  | undefined;
+
+// These are sent with an upload, but are never part of what gets signed.
+const NEVER_SIGNED = new Set(['file', 'cloud_name', 'resource_type', 'api_key']);
+
+// Builds the text Cloudinary signs: the parameters sorted by name, each written as name=value,
+// joined with &. Empty values are left out, and lists are joined with commas.
+export function stringToSign(params: Record<string, SignableValue>): string {
+  return Object.keys(params)
+    .filter((key) => !NEVER_SIGNED.has(key))
+    .sort()
+    .flatMap((key) => {
+      const value = params[key];
+      if (value === undefined || value === null || value === '') return [];
+      if (typeof value === 'object') {
+        return value.length === 0 ? [] : [`${key}=${value.join(',')}`];
+      }
+      return [`${key}=${String(value)}`];
+    })
+    .join('&');
+}
+
+// The signature is the hash of that text with the API secret added on the end.
+// The secret is never sent to Cloudinary or to the browser. Only the signature is.
+export function signParams(
+  params: Record<string, SignableValue>,
+  apiSecret: string,
+  algorithm: SignatureAlgorithm = 'sha256',
+): string {
+  return createHash(algorithm)
+    .update(stringToSign(params) + apiSecret)
+    .digest('hex');
+}
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const RANDOM_PATTERN = /^[0-9a-f]{12}$/;
+
+// The file name for a restaurant's cover image. We choose it, never the browser.
+// A fresh random part for every upload means an old image is never overwritten in place.
+export function newCoverPublicId(
+  restaurantId: string,
+  random: string = randomBytes(6).toString('hex'),
+): string {
+  if (!UUID_PATTERN.test(restaurantId)) {
+    throw new Error('A restaurant id must be a UUID.');
+  }
+  if (!RANDOM_PATTERN.test(random)) {
+    throw new Error('The random part must be 12 lowercase hex characters.');
+  }
+  return `restaurants/${restaurantId.toLowerCase()}/cover-${random}`;
+}
+
+// True only for a cover image name that belongs to THIS restaurant and has exactly our shape.
+export function isCoverPublicIdFor(
+  restaurantId: string,
+  publicId: string,
+): boolean {
+  if (!UUID_PATTERN.test(restaurantId)) return false;
+  // The id was just checked, so it holds only hex digits and hyphens. It is safe inside a pattern.
+  const pattern = new RegExp(
+    `^restaurants/${restaurantId.toLowerCase()}/cover-[0-9a-f]{12}$`,
+  );
+  return pattern.test(publicId);
+}
+
+// The public address of an image, built only from our own cloud name and a file name we chose.
+// f_auto and q_auto let Cloudinary pick the best format and quality for each visitor.
+export function buildImageUrl(cloudName: string, publicId: string): string {
+  return `https://res.cloudinary.com/${cloudName}/image/upload/f_auto,q_auto/${publicId}`;
+}
