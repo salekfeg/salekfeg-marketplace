@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { DemoBadge } from "@/components/listings/demo-badge";
-import { PlaceholderImage } from "@/components/listings/placeholder-image";
+import { ListingImage } from "@/components/listings/listing-image";
 import { ApiError } from "@/lib/api";
 import { formatPence } from "@/lib/format";
 import { fetchRestaurant, type RestaurantDetail } from "@/lib/listings-api";
@@ -53,7 +53,13 @@ export async function RestaurantView({ slug }: { slug: string }) {
       </Link>
 
       <div className="mt-6">
-        <PlaceholderImage kind="restaurant" />
+        <ListingImage
+          kind="restaurant"
+          src={restaurant.imageUrl}
+          alt={`Cover photo for ${restaurant.name}`}
+          width={1200}
+          sizes="(min-width: 896px) 896px, 100vw"
+        />
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">

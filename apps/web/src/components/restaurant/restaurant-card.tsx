@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DemoBadge } from "@/components/listings/demo-badge";
-import { PlaceholderImage } from "@/components/listings/placeholder-image";
+import { ListingImage } from "@/components/listings/listing-image";
 import type { RestaurantSummary } from "@/lib/listings-api";
 
 export function RestaurantCard({
@@ -10,7 +10,13 @@ export function RestaurantCard({
 }) {
   return (
     <article className="relative flex flex-col rounded-3xl border border-border bg-card p-5 transition-shadow hover:shadow-md">
-      <PlaceholderImage kind="restaurant" />
+      <ListingImage
+        kind="restaurant"
+        src={restaurant.imageUrl}
+        alt=""
+        width={640}
+        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+      />
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">

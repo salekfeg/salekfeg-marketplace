@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { RestaurantImage } from "@/components/restaurant/restaurant-image";
 import { Button } from "@/components/ui/button";
 import { cuisineOptions } from "@/config/listings";
 import { ApiError } from "@/lib/api";
@@ -402,6 +403,16 @@ export function RestaurantApplication() {
           </p>
         </section>
       )}
+
+      {restaurant && restaurant.status === "APPROVED" ? (
+        <RestaurantImage
+          imageUrl={restaurant.imageUrl}
+          name={restaurant.name}
+          onChange={(imageUrl) =>
+            setLoaded({ restaurant: { ...restaurant, imageUrl } })
+          }
+        />
+      ) : null}
 
       <form
         onSubmit={(event) => onSave(event, restaurant)}

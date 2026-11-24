@@ -76,6 +76,10 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Approval grants the restaurant owner role and suspension does not remove it (intended for now). Review this when the owner dashboard depends on the role.
 - [ ] Automated tests for the website, including the price conversion in lib/price.ts (checked by hand with a Node script for now)
 - [ ] After approval the owner's role only appears after logging in again (the session holds the roles it was created with). Consider refreshing roles on each request.
+- [ ] Cover images show on restaurants only. Chef photos and dish photos reuse the same components (ListingImage, the upload section) with their own endpoints.
+- [ ] The Cloudinary cloud name is written into next.config.ts and the image address check (lib/image.ts). Move it into a setting before launch, with separate development and production clouds.
+- [ ] Image upload has no progress bar and no drag and drop. Add if owners ask for it.
+- [ ] Images are shown with "unoptimized" because Cloudinary already resizes them. Revisit if we ever serve images from somewhere else.
 
 ## Legal
 
