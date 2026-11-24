@@ -79,3 +79,17 @@ export function isCoverPublicIdFor(
 export function buildImageUrl(cloudName: string, publicId: string): string {
   return `https://res.cloudinary.com/${cloudName}/image/upload/f_auto,q_auto/${publicId}`;
 }
+
+// The reverse of buildImageUrl: given an address we built for this restaurant, returns the file name.
+// Returns null for anything else, so we only ever delete files that really are this restaurant's covers.
+export function publicIdFromImageUrl(
+  cloudName: string,
+  restaurantId: string,
+  url: string,
+): string | null {
+  const prefix = `https://res.cloudinary.com/${cloudName}/image/upload/f_auto,q_auto/`;
+  if (!url.startsWith(prefix)) return null;
+
+  const publicId = url.slice(prefix.length);
+  return isCoverPublicIdFor(restaurantId, publicId) ? publicId : null;
+}

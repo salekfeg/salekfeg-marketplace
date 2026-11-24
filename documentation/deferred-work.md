@@ -33,6 +33,9 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Menu writes check that the restaurant is approved just before the write, not inside it, so a suspension at the same instant could let one last edit through.
 - [ ] Menu extras left out for now: drag-and-drop ordering (dishes sort by name), dish photos (with image uploads), bulk import.
 - [ ] The public restaurant API returns empty categories. The website hides them, but the API should leave them out too.
+- [ ] Cover images can only be added after a restaurant is approved. Consider letting owners add one while drafting.
+- [ ] Uploaded images are not scanned for harmful content. Consider Cloudinary's moderation add-on before launch.
+- [ ] Dish photos and chef photos reuse the same image machinery (a new file-name shape, a new endpoint each).
 
 ## Security and accounts
 

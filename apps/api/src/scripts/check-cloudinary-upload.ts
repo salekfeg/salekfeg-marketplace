@@ -131,7 +131,7 @@ async function main(): Promise<number> {
       break;
     }
     console.log(
-      `${algorithm.toUpperCase()} signed upload: refused (HTTP ${outcome.status}) ${outcome.message ?? ''}`,
+      `${algorithm.toUpperCase()} signed upload: refused (HTTP ${outcome.status})`,
     );
   }
   if (!working) {
@@ -173,7 +173,7 @@ async function main(): Promise<number> {
     if (tampered.ok) {
       fail('an upload to a DIFFERENT file name than the one signed was accepted');
     } else {
-      console.log(`Upload to a different name than signed: refused (good) - ${tampered.message ?? tampered.status}`);
+            console.log(`Upload to a different name than signed: refused (good), HTTP ${tampered.status}`);
     }
 
     // 5. A format we do not allow must be refused, even with a valid signature.

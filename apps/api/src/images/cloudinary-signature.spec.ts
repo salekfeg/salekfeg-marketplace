@@ -3,6 +3,7 @@ import {
   buildImageUrl,
   isCoverPublicIdFor,
   newCoverPublicId,
+  publicIdFromImageUrl,
   signParams,
   stringToSign,
 } from './cloudinary-signature.js';
@@ -123,5 +124,33 @@ describe('buildImageUrl', () => {
     expect(buildImageUrl('salekfeg', `restaurants/${ID}/cover-${RANDOM}`)).toBe(
       `https://res.cloudinary.com/salekfeg/image/upload/f_auto,q_auto/restaurants/${ID}/cover-${RANDOM}`,
     );
+  });
+});
+
+
+describe('publicIdFromImageUrl', () => {
+  const url = buildImageUrl('salekfeg', `restaurants/${ID}/cover-${RANDOM}`);
+
+  it('gives back the file name for an address we built for this restaurant', () => {
+    expect(publicIdFromImageUrl('salekfeg', ID, url)).toBe(
+      `restaurants/${ID}/cover-${RANDOM}`,
+    );
+  });
+
+  it('gives null when the address is for a different cloud', () => {
+    expect(publicIdFromImageUrl('other-cloud', ID, url)).toBeNull();
+  });
+
+  it("gives null for another restaurant's image", () => {
+    expect(publicIdFromImageUrl('salekfeg', OTHER_ID, url)).toBeNull();
+  });
+
+  it.each([
+    'https://example.com/x.png',
+    `https://res.cloudinary.com/salekfeg/image/upload/f_auto,q_auto/restaurants/${ID}/cover-${RANDOM}?x=1`,
+    '',
+    'not a url',
+  ])('gives null for something we did not build: "%s"', (bad) => {
+    expect(publicIdFromImageUrl('salekfeg', ID, bad)).toBeNull();
   });
 });
