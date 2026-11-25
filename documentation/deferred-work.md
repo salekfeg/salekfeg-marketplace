@@ -32,10 +32,12 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Menu limits (20 categories, 200 dishes) are checked just before the write, so two simultaneous requests could slip one extra through. Harmless, but tighten if it ever matters.
 - [ ] Menu writes check that the restaurant is approved just before the write, not inside it, so a suspension at the same instant could let one last edit through.
 - [ ] Menu extras left out for now: drag-and-drop ordering (dishes sort by name), dish photos (with image uploads), bulk import.
-- [ ] The public restaurant API returns empty categories. The website hides them, but the API should leave them out too.
+- [x] The public restaurant API returns empty categories. The website hides them, but the API should leave them out too.
 - [ ] Cover images can only be added after a restaurant is approved. Consider letting owners add one while drafting.
 - [ ] Uploaded images are not scanned for harmful content. Consider Cloudinary's moderation add-on before launch.
 - [ ] Dish photos and chef photos reuse the same image machinery (a new file-name shape, a new endpoint each).
+- [ ] Chef availability is a guide (weekdays, minimum notice, days off), not a lock. The booking flow in Phase 8 must still check the date against it, and chefs still accept each request.
+- [ ] Booking request management is built in Phase 8, not Phase 6 (decided).
 
 ## Security and accounts
 
@@ -84,6 +86,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 ## Legal
 
 - [ ] Terms and conditions and Privacy policy: the pages are outlines only. A qualified UK legal professional must write or review them (UK GDPR, consumer rights, marketplace terms) before launch.
+- [ ] Home chef food safety: UK rules for cooking at someone's home (registering with the local council, food hygiene training, insurance) need confirming with a qualified adviser. The application starts with a declaration checkbox only. Decide whether chefs should upload evidence, and what the Terms say.
 
 ## Code tidy-up
 

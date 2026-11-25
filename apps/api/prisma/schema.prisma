@@ -1,6 +1,7 @@
 // Salekfeg database schema (PostgreSQL).
 // Phase 3 added identity and sessions. Phase 4 added restaurants, menus and chef profiles.
-// Phase 5 adds the audit log. More tables come in later phases.
+// Phase 5 added the audit log. Phase 6 adds chef availability and portfolio images.
+// More tables come in later phases.
 
 generator client {
   provider = "prisma-client"
@@ -107,7 +108,7 @@ model Restaurant {
   addressLine     String?
   city            String?
   postcode        String?
-  imageUrl        String? // an address only. Real uploads come in a later phase.
+  imageUrl        String? // an address we built from our own cloud name. Never supplied by the browser.
   status          ListingStatus @default(DRAFT)
   rejectionReason String?
   submittedAt     DateTime?
@@ -166,26 +167,31 @@ model MenuItem {
 
 // One row per home chef. One profile per user.
 model ChefProfile {
-  id                String        @id @default(uuid())
-  userId            String        @unique
-  displayName       String
-  slug              String        @unique
-  bio               String?
-  yearsOfExperience Int?
-  specialities      String[]
-  cuisines          String[]
-  serviceAreas      String[] // plain text places, for example "Manchester"
-  photoUrl          String? // an address only. Real uploads come in a later phase.
-  status            ListingStatus @default(DRAFT)
-  rejectionReason   String?
-  submittedAt       DateTime?
-  reviewedAt        DateTime?
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  id                   String        @id @default(uuid())
+  userId               String        @unique
+  displayName          String
+  slug                 String        @unique
+  bio                  String?
+  yearsOfExperience    Int?
+  specialities         String[]
+  cuisines             String[]
+  serviceAreas         String[] // plain text places, cleaned up when saved, for example "Manchester"
+  photoUrl             String? // an address we built from our own cloud name. Never supplied by the browser.
+  availableWeekdays    Int[]         @default([]) // the days of the week the chef takes bookings: 1 = Monday ... 7 = Sunday
+  minimumNoticeDays    Int           @default(2) // how many days ahead a booking must be requested
+  foodSafetyDeclaredAt DateTime? // when the chef ticked the food safety declaration
+  status               ListingStatus @default(DRAFT)
+  rejectionReason      String?
+  submittedAt          DateTime?
+  reviewedAt           DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
 
   // A user who has a chef profile cannot be deleted until the profile is dealt with.
-  user     User          @relation(fields: [userId], references: [id], onDelete: Restrict)
-  packages ChefPackage[]
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  packages     ChefPackage[]
+  blockedDates ChefBlockedDate[]
+  portfolio    ChefPortfolioImage[]
 
   @@index([status])
   @@map("chef_profiles")
@@ -207,6 +213,34 @@ model ChefPackage {
 
   @@index([chefProfileId])
   @@map("chef_packages")
+}
+
+// A specific day a chef is not available. Stored as a date only, with no time.
+model ChefBlockedDate {
+  id            String   @id @default(uuid())
+  chefProfileId String
+  date          DateTime @db.Date
+  createdAt     DateTime @default(now())
+
+  chefProfile ChefProfile @relation(fields: [chefProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([chefProfileId, date])
+  @@index([chefProfileId])
+  @@map("chef_blocked_dates")
+}
+
+// A photo in a chef's portfolio. The address is one we built from our own cloud name.
+model ChefPortfolioImage {
+  id            String   @id @default(uuid())
+  chefProfileId String
+  imageUrl      String
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  chefProfile ChefProfile @relation(fields: [chefProfileId], references: [id], onDelete: Cascade)
+
+  @@index([chefProfileId])
+  @@map("chef_portfolio_images")
 }
 
 // One row per sensitive action, for example "an admin approved this restaurant".

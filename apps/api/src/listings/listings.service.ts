@@ -107,7 +107,13 @@ export class ListingsService {
     if (!restaurant) {
       throw new NotFoundException(NOT_FOUND_MESSAGE);
     }
-    return restaurant;
+    // A category with no visible dishes is left out, so empty categories never leak through the API.
+    return {
+      ...restaurant,
+      categories: restaurant.categories.filter(
+        (category) => category.items.length > 0,
+      ),
+    };
   }
 
   async listChefs(query: ListChefsQuery) {
