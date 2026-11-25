@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ListingStatus, MenuItemAvailability } from '../generated/prisma/client.js';
+import { cleanPlaceName } from '../common/place-names.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ListChefsQuery, ListRestaurantsQuery } from './listing-queries.dto.js';
 
@@ -123,7 +124,7 @@ export class ListingsService {
       status: ListingStatus.APPROVED,
       ...(query.area
         ? {
-            serviceAreas: { has: query.area },
+            serviceAreas: { has: cleanPlaceName(query.area) },
           }
         : {}),
       ...(query.cuisine ? { cuisines: { has: query.cuisine } } : {}),

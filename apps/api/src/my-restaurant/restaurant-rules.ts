@@ -1,6 +1,6 @@
 // Makes a web-address-friendly version of a name: "Mama Put Kitchen" becomes "mama-put-kitchen".
 // Accents are removed, anything else becomes a hyphen, and the result is at most 60 characters.
-export function slugify(name: string): string {
+export function slugify(name: string, fallback = 'restaurant'): string {
   const slug = name
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -10,7 +10,7 @@ export function slugify(name: string): string {
     .slice(0, 60)
     .replace(/-+$/g, '');
 
-  return slug || 'restaurant';
+    return slug || fallback;
 }
 
 export interface SubmissionFields {

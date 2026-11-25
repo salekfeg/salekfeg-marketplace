@@ -21,7 +21,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Orders, carts, chef bookings, payments, refunds, payouts, reviews, disputes, availability calendars (Phases 7 to 10)
 - [ ] The API must check that a menu item's category belongs to the same restaurant (tested)
 - [ ] Demo seed data: local only, clearly labelled, never in production
-- [ ] Chef service-area filter matches an area label exactly (case-sensitive). Improve it when we have a proper list of areas.
+- [x] Chef service-area filter matches an area label exactly (case-sensitive). Improve it when we have a proper list of areas.
 - [ ] Require a verified email before a restaurant application can be created or submitted (needs email verification, Phase 10)
 - [ ] Edits to an approved restaurant go live immediately (decided). Consider re-approval when the name or address changes, and review whether a rename should ever change the web address.
 - [x] Applications record who reviewed them: the reviewer is the actorId on the audit entries restaurant.approved, restaurant.rejected, restaurant.suspended and restaurant.reinstated. There is no separate column.
@@ -38,6 +38,9 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Dish photos and chef photos reuse the same image machinery (a new file-name shape, a new endpoint each).
 - [ ] Chef availability is a guide (weekdays, minimum notice, days off), not a lock. The booking flow in Phase 8 must still check the date against it, and chefs still accept each request.
 - [ ] Booking request management is built in Phase 8, not Phase 6 (decided).
+- [ ] Require at least one active package before a chef application can be submitted, once chef packages exist (Phase 6, later task).
+- [ ] The availableWeekdays column can be empty (NULL) in the database, a Prisma default for lists. The code treats it as "no days". Consider a NOT NULL change later.
+- [ ] Place names are only cleaned when saved or searched. Existing rows saved before this change (there are none yet) would not be cleaned.
 
 ## Security and accounts
 

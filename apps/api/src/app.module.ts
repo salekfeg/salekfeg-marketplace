@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { HealthModule } from './health/health.module.js';
 import { ImagesModule } from './images/images.module.js';
 import { ListingsModule } from './listings/listings.module.js';
+import { MyChefModule } from './my-chef/my-chef.module.js';
 import { MyRestaurantModule } from './my-restaurant/my-restaurant.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -21,6 +22,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     AuthModule,
     ListingsModule,
     MyRestaurantModule,
+    MyChefModule,
     AdminRestaurantsModule,
     ImagesModule,
   ],
