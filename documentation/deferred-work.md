@@ -41,6 +41,8 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Require at least one active package before a chef application can be submitted, once chef packages exist (Phase 6, later task).
 - [ ] The availableWeekdays column can be empty (NULL) in the database, a Prisma default for lists. The code treats it as "no days". Consider a NOT NULL change later.
 - [ ] Place names are only cleaned when saved or searched. Existing rows saved before this change (there are none yet) would not be cleaned.
+- [ ] Email the chef when their application is approved, rejected, suspended or reinstated (Phase 10)
+- [ ] Chef review shares its query and reason rules with restaurant review. If the two ever need different rules, split them.
 
 ## Security and accounts
 

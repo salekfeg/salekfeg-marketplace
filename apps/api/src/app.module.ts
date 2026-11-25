@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AdminChefsModule } from './admin-chefs/admin-chefs.module.js';
 import { AdminRestaurantsModule } from './admin-restaurants/admin-restaurants.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -24,6 +25,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     MyRestaurantModule,
     MyChefModule,
     AdminRestaurantsModule,
+    AdminChefsModule,
     ImagesModule,
   ],
   controllers: [AppController],
