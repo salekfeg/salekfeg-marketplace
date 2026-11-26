@@ -19,31 +19,35 @@ const actionsFor: Record<ListingStatus, ReviewAction[]> = {
 
 const info: Record<
   ReviewAction,
-  { button: string; confirm: string; note: string; needsReason: boolean }
+  { button: string; confirm: string; needsReason: boolean }
 > = {
-  approve: {
-    button: "Approve",
-    confirm: "Confirm approval",
-    note: "Approving makes this restaurant public and gives the owner the restaurant owner role.",
-    needsReason: false,
-  },
-  reject: {
-    button: "Reject",
-    confirm: "Confirm rejection",
-    note: "The owner will see your reason, and can edit and submit again.",
-    needsReason: true,
-  },
-  suspend: {
-    button: "Suspend",
-    confirm: "Confirm suspension",
-    note: "Suspending hides this restaurant from customers and stops the owner editing it. The owner will see your reason.",
-    needsReason: true,
-  },
+  approve: { button: "Approve", confirm: "Confirm approval", needsReason: false },
+  reject: { button: "Reject", confirm: "Confirm rejection", needsReason: true },
+  suspend: { button: "Suspend", confirm: "Confirm suspension", needsReason: true },
   reinstate: {
     button: "Reinstate",
     confirm: "Confirm reinstatement",
-    note: "Reinstating makes this restaurant public again.",
     needsReason: false,
+  },
+};
+
+// What each action does, in words that fit the kind of thing being reviewed.
+const notes: Record<"restaurant" | "chef", Record<ReviewAction, string>> = {
+  restaurant: {
+    approve:
+      "Approving makes this restaurant public and gives the owner the restaurant owner role.",
+    reject: "The owner will see your reason, and can edit and submit again.",
+    suspend:
+      "Suspending hides this restaurant from customers and stops the owner editing it. The owner will see your reason.",
+    reinstate: "Reinstating makes this restaurant public again.",
+  },
+  chef: {
+    approve:
+      "Approving makes this profile public and gives the chef the home chef role.",
+    reject: "The chef will see your reason, and can edit and submit again.",
+    suspend:
+      "Suspending hides this profile from customers and stops the chef editing it. The chef will see your reason.",
+    reinstate: "Reinstating makes this profile public again.",
   },
 };
 
@@ -52,11 +56,13 @@ export function ReviewActions({
   status,
   busy,
   onAct,
+  kind = "restaurant",
 }: {
   name: string;
   status: ListingStatus;
   busy: boolean;
   onAct: (action: ReviewAction, reason?: string) => Promise<void>;
+  kind?: "restaurant" | "chef";
 }) {
   const reasonId = useId();
   const [open, setOpen] = useState<ReviewAction | null>(null);
@@ -88,7 +94,7 @@ export function ReviewActions({
     const text = reason.trim();
     if (text.length < REASON_MIN || text.length > REASON_MAX) {
       setReasonError(
-        `Give a reason of ${REASON_MIN} to ${REASON_MAX} characters. The owner will be able to read it.`,
+        `Give a reason of ${REASON_MIN} to ${REASON_MAX} characters. They will be able to read it.`,
       );
       return;
     }
@@ -117,12 +123,12 @@ export function ReviewActions({
 
       {open ? (
         <div className="space-y-3 rounded-xl border border-border bg-background p-4">
-          <p className="text-sm text-muted-foreground">{info[open].note}</p>
+          <p className="text-sm text-muted-foreground">{notes[kind][open]}</p>
 
           {info[open].needsReason ? (
             <div>
               <label htmlFor={reasonId} className="text-sm font-medium">
-                Reason (the owner can read this)
+                Reason (they can read this)
               </label>
               <textarea
                 id={reasonId}

@@ -77,7 +77,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Per-restaurant and per-chef page titles and search-engine metadata (the detail pages use a fixed title for now)
 - [ ] Show real photos: needs the image service and the allowed image addresses in the website's Next.js config
 - [x] Missing restaurant page: checked. Streamed pages answer 200 but Next.js adds a noindex tag, as its docs describe. Not a problem. A crawler may get a true 404 (not verified locally).
-- [ ] Sign up entry point for home chefs ("Join as a home chef"). The customer and restaurant entry points exist (Task 125). Add the chef one when chef applications exist.
+- [x] Sign up entry point for home chefs ("Join as a home chef"). The customer and restaurant entry points exist (Task 125). Add the chef one when chef applications exist.
 - [x] Add "Other African" and "Other Caribbean" to the cuisine list (apps/web/src/config/listings.ts) so it matches the homepage
 - [ ] The admin review page is minimal: four status tabs, no search, no drafts. It grows into the full dashboard in Phase 9, with an Admin link in the header for administrators.
 - [ ] Approval grants the restaurant owner role and suspension does not remove it (intended for now). Review this when the owner dashboard depends on the role.
@@ -87,6 +87,10 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] The Cloudinary cloud name is written into next.config.ts and the image address check (lib/image.ts). Move it into a setting before launch, with separate development and production clouds.
 - [ ] Image upload has no progress bar and no drag and drop. Add if owners ask for it.
 - [ ] Images are shown with "unoptimized" because Cloudinary already resizes them. Revisit if we ever serve images from somewhere else.
+- [ ] The admin restaurant and chef review components (admin-restaurants.tsx and admin-chefs.tsx) are near copies. Merge them into one generic list component.
+- [ ] The food safety declaration wording on the chef form is placeholder text. It needs review by a qualified adviser (see the Legal section).
+- [ ] The chef dashboard only has the application so far. Packages, days off, profile photo and portfolio come next.
+- [ ] Add an Administration link to the header for administrators.
 
 ## Legal
 

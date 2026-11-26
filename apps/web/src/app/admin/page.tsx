@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminRestaurants } from "@/components/admin/admin-restaurants";
+import { AdminDashboard } from "@/components/admin/admin-dashboard";
 import { PageIntro } from "@/components/layout/page-intro";
 
 export const metadata: Metadata = {
@@ -13,11 +13,11 @@ export default function AdminPage() {
     <>
       <PageIntro
         eyebrow="Administration"
-        title="Restaurant applications"
-        text="Review restaurants that want to join the marketplace. Every decision is recorded in the audit log."
+        title="Applications"
+        text="Review restaurants and home chefs that want to join the marketplace. Every decision is recorded in the audit log."
       />
       <div className="mx-auto w-full max-w-5xl px-6 pb-16">
-        <AdminRestaurants />
+        <AdminDashboard />
       </div>
     </>
   );
