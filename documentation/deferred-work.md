@@ -48,6 +48,9 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Chef packages sort by name. Add drag-and-drop ordering later if chefs ask for it.
 - [ ] The "at least one visible package" rule is checked only when submitting. An approved chef can later hide or delete all their packages. Decide whether to block that.
 - [ ] The package count and the submit write are separate steps, so a package deleted at the same instant could slip through. Harmless, but tighten if it ever matters.
+- [ ] Days off are worked out in UK time (Europe/London). The Phase 8 booking flow must use the same rule, and must also check the weekdays, the minimum notice and the blocked days against the requested date.
+- [ ] Past days off are hidden from the list but stay in the database. Add a clean-up if the table ever grows.
+- [ ] Days off can be changed in the same states as packages (draft, rejected, approved). Revisit if chefs need to change them while a review is pending.
 
 ## Security and accounts
 
