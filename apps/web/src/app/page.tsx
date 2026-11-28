@@ -59,7 +59,7 @@ export default function HomePage() {
               variant="outline"
               className="h-12 rounded-full px-7 text-base"
             >
-              <Link href={services.chefs.href}>Find a home chef</Link>
+              <Link href={services.chefs.href}>Find home visit chefs</Link>
             </Button>
           </div>
         </div>

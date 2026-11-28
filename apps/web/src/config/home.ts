@@ -14,9 +14,9 @@ export const homeContent = {
       href: "/restaurants",
     },
     chefs: {
-      title: "Book a home chef",
-      text: "Find a professional chef, send a booking request for your event, agree the details and price, then relax while they cook.",
-      cta: "Find a home chef",
+      title: "Book home visit chefs",
+      text: "Find professional chefs, send a booking request for your home visit/events, agree the details and price, then relax while they cook.",
+      cta: "Find home visit chefs",
       href: "/chefs",
     },
   },

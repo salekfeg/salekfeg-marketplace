@@ -1,7 +1,7 @@
 // All site navigation lives here, so the header, mobile menu and footer stay in sync.
 export const mainNav = [
   { label: "Restaurants", href: "/restaurants" },
-  { label: "Home chefs", href: "/chefs" },
+  { label: "Home Visit Chefs", href: "/chefs" },
   { label: "How it works", href: "/how-it-works" },
 ] as const;
 
@@ -15,7 +15,7 @@ export const footerNav = [
     title: "Explore",
     links: [
       { label: "Restaurants", href: "/restaurants" },
-      { label: "Home chefs", href: "/chefs" },
+      { label: "Home Visit Chefs", href: "/chefs" },
       { label: "How it works", href: "/how-it-works" },
     ],
   },

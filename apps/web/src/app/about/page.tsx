@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const sections = [
   {
     title: "What we are",
-    text: `${siteConfig.name} is run by ${siteConfig.company}. It connects customers with independent restaurants and professional home chefs.`,
+    text: `${siteConfig.name} is run by ${siteConfig.company}. It connects customers with independent restaurants and professional home visit chefs.`,
   },
   {
     title: "Who it is for",
@@ -20,11 +20,11 @@ const sections = [
   },
   {
     title: "Two services, one place",
-    text: "Customers can order food from restaurants, or find and book a professional home chef to cook at their home for a birthday, family gathering or private event.",
+    text: "Customers can order food from restaurants, or find and book a professional home visit chef to cook at their home for a birthday, family gathering or private event.",
   },
   {
     title: "For restaurants and chefs",
-    text: "Restaurants and home chefs apply to join. We review each application before a profile appears on the platform.",
+    text: "Restaurants and home visit chefs apply to join. We review each application before a profile appears on the platform.",
   },
 ] as const;
 

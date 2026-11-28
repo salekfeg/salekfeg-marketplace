@@ -8,7 +8,7 @@ import type { RawSearchParams } from "@/lib/search-params";
 
 export const metadata: Metadata = {
   title: "Sign up",
-  description: "Create your account to order food and book home chefs.",
+  description: "Create your account to order food and book home visit chefs.",
 };
 
 const RESTAURANT_PATH = "/dashboard/restaurant";
@@ -56,7 +56,7 @@ async function SignupContent({
           aria-current={asChef ? "page" : undefined}
           className={tabClass(asChef)}
         >
-          Home chef
+          Home Visit Chefs
         </Link>
       </nav>
 
@@ -69,7 +69,7 @@ async function SignupContent({
       {asChef ? (
         <p className="text-sm text-muted-foreground">
           Everyone starts with a customer account. After you log in, you will go
-          straight to your home chef application.
+          straight to your home visit chef application.
         </p>
       ) : null}
 
@@ -84,7 +84,7 @@ export default function SignupPage(props: PageProps<"/signup">) {
       <PageIntro
         eyebrow="Sign up"
         title="Create your account"
-        text="One account for ordering food, booking home chefs, listing your restaurant and offering your cooking."
+        text="One account for ordering food, booking home visit chefs, listing your restaurant and offering your cooking."
       />
       <div className="mx-auto w-full max-w-xl px-6 pb-16">
         <Suspense
