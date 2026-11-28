@@ -19,3 +19,21 @@ export function imageVariant(
     : 800;
   return `https://res.cloudinary.com/${match[1]}/image/upload/f_auto,q_auto,w_${safeWidth},c_limit/${match[2]}`;
 }
+
+
+// Like imageVariant, but a square crop for a round profile photo. Cloudinary picks the most
+// interesting part of the picture ("g_auto"), so faces stay in the circle. The size is kept
+// between 40 and 800 pixels. Returns null when the address is not one we built.
+export function avatarVariant(
+  url: string | null | undefined,
+  size: number,
+): string | null {
+  if (!url) return null;
+  const match = OURS.exec(url);
+  if (!match) return null;
+
+  const safeSize = Number.isFinite(size)
+    ? Math.min(800, Math.max(40, Math.round(size)))
+    : 160;
+  return `https://res.cloudinary.com/${match[1]}/image/upload/f_auto,q_auto,c_fill,g_auto,w_${safeSize},h_${safeSize}/${match[2]}`;
+}

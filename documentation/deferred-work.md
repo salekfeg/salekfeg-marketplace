@@ -108,6 +108,9 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] RestaurantImage still has its own copy of the upload code. Switch it to the shared ImageUploadSection (about 15 lines) when we next have an approved restaurant to test it with, then delete the duplicate.
 - [ ] Chef photos are shown in a wide (16:9) frame, which can crop faces. Consider a square or portrait frame for chef photos.
 - [ ] Photos can only be added once a chef profile is saved as a draft. Consider showing the photo section earlier.
+- [ ] Wording: the product is now called "Home visit chefs". The public pages use it. A pass is still needed over the dashboard, the admin pages, the Account page, error messages and the Terms and Privacy drafts.
+- [ ] Cloudinary shows uploads under "Assets", not in per-chef folders, because the account uses dynamic folders. Set asset_folder in the signed upload if a tidy Media Library matters.
+- [ ] The public chef page does not show specific days off. The Phase 8 booking request checks them.
 
 ## Legal
 

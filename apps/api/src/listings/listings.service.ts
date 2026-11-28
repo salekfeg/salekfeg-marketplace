@@ -149,6 +149,8 @@ export class ListingsService {
       where: { slug, status: ListingStatus.APPROVED },
       select: {
         ...chefCardSelect,
+        availableWeekdays: true,
+        minimumNoticeDays: true,
         packages: {
           // Inactive packages are hidden from the public profile.
           where: { isActive: true },

@@ -61,6 +61,9 @@ export type ChefPackage = {
 };
 
 export type ChefDetail = ChefSummary & {
+  // 1 is Monday and 7 is Sunday. The database column can be empty.
+  availableWeekdays: number[] | null;
+  minimumNoticeDays: number;
   packages: ChefPackage[];
 };
 
