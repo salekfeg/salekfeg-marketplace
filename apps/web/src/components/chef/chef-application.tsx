@@ -9,6 +9,7 @@ import { ChefPackages } from "@/components/chef/chef-packages";
 import { Button } from "@/components/ui/button";
 import { cuisineOptions } from "@/config/listings";
 import { ApiError } from "@/lib/api";
+import { ChefPhoto } from "@/components/chef/chef-photo";
 import {
   createMyChef,
   fetchMyChef,
@@ -443,7 +444,7 @@ export function ChefApplication() {
               </Link>
               <span className="text-muted-foreground">
                 {" "}
-                    A profile photo is coming soon.
+                    Your photo, packages and days off are below.
               </span>
             </p>
           ) : null}
@@ -457,6 +458,17 @@ export function ChefApplication() {
           </p>
         </section>
       )}
+
+      {chef ? (
+        <ChefPhoto
+          photoUrl={chef.photoUrl}
+          name={chef.displayName}
+          status={chef.status}
+          onChange={(photoUrl) =>
+            setLoaded({ chef: { ...chef, photoUrl } })
+          }
+        />
+      ) : null}
 
       <form
         onSubmit={(event) => onSave(event, chef)}

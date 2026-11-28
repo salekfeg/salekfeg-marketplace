@@ -105,6 +105,9 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] The menu editor and the chef packages section share the same price-form pattern and notices. Consider one shared component.
 - [ ] The days off date picker is the browser's own, so its look varies between browsers and phones. Replace it with a calendar component if it feels clumsy.
 - [ ] The chef dashboard is getting long (application, packages, days off, soon a photo). Consider tabs or separate pages.
+- [ ] RestaurantImage still has its own copy of the upload code. Switch it to the shared ImageUploadSection (about 15 lines) when we next have an approved restaurant to test it with, then delete the duplicate.
+- [ ] Chef photos are shown in a wide (16:9) frame, which can crop faces. Consider a square or portrait frame for chef photos.
+- [ ] Photos can only be added once a chef profile is saved as a draft. Consider showing the photo section earlier.
 
 ## Legal
 

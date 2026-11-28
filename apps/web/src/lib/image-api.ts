@@ -72,3 +72,25 @@ export async function uploadSignedImage(
     throw new UploadFailedError();
   }
 }
+
+
+// The chef profile photo uses the same upload flow, with its own endpoints.
+export function requestChefPhotoSignature() {
+  return apiRequest<{ upload: UploadPermission }>(
+    "/me/chef/photo/signature",
+    { method: "POST" },
+  );
+}
+
+export function confirmChefPhoto(publicId: string) {
+  return apiRequest<{ photoUrl: string | null }>("/me/chef/photo", {
+    method: "POST",
+    body: { publicId },
+  });
+}
+
+export function removeChefPhoto() {
+  return apiRequest<{ photoUrl: null }>("/me/chef/photo", {
+    method: "DELETE",
+  });
+}
