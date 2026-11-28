@@ -93,3 +93,45 @@ export function publicIdFromImageUrl(
   const publicId = url.slice(prefix.length);
   return isCoverPublicIdFor(restaurantId, publicId) ? publicId : null;
 }
+
+
+// The file name for a chef's profile photo. We choose it, never the browser.
+export function newChefPhotoPublicId(
+  chefId: string,
+  random: string = randomBytes(6).toString('hex'),
+): string {
+  if (!UUID_PATTERN.test(chefId)) {
+    throw new Error('A chef profile id must be a UUID.');
+  }
+  if (!RANDOM_PATTERN.test(random)) {
+    throw new Error('The random part must be 12 lowercase hex characters.');
+  }
+  return `chefs/${chefId.toLowerCase()}/photo-${random}`;
+}
+
+// True only for a photo name that belongs to THIS chef profile and has exactly our shape.
+export function isChefPhotoPublicIdFor(
+  chefId: string,
+  publicId: string,
+): boolean {
+  if (!UUID_PATTERN.test(chefId)) return false;
+  // The id was just checked, so it holds only hex digits and hyphens. It is safe inside a pattern.
+  const pattern = new RegExp(
+    `^chefs/${chefId.toLowerCase()}/photo-[0-9a-f]{12}$`,
+  );
+  return pattern.test(publicId);
+}
+
+// Given an address we built for this chef, returns the file name. Returns null for anything else,
+// so we only ever delete files that really are this chef's photos.
+export function publicIdFromChefPhotoUrl(
+  cloudName: string,
+  chefId: string,
+  url: string,
+): string | null {
+  const prefix = `https://res.cloudinary.com/${cloudName}/image/upload/f_auto,q_auto/`;
+  if (!url.startsWith(prefix)) return null;
+
+  const publicId = url.slice(prefix.length);
+  return isChefPhotoPublicIdFor(chefId, publicId) ? publicId : null;
+}

@@ -10,5 +10,6 @@ import { CoverImageService } from './cover-image.service.js';
   imports: [PrismaModule, AuthModule, AuditModule],
   controllers: [CoverImageController],
   providers: [CoverImageService, CloudinaryClient],
+  exports: [CloudinaryClient],
 })
 export class ImagesModule {}

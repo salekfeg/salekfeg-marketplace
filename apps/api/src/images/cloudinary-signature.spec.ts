@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto';
 import {
   buildImageUrl,
+  isChefPhotoPublicIdFor,
   isCoverPublicIdFor,
+  newChefPhotoPublicId,
   newCoverPublicId,
+  publicIdFromChefPhotoUrl,
   publicIdFromImageUrl,
   signParams,
   stringToSign,
@@ -152,5 +155,79 @@ describe('publicIdFromImageUrl', () => {
     'not a url',
   ])('gives null for something we did not build: "%s"', (bad) => {
     expect(publicIdFromImageUrl('salekfeg', ID, bad)).toBeNull();
+  });
+});
+
+
+describe('chef photo names', () => {
+  it('builds the name from the chef id and a random part', () => {
+    expect(newChefPhotoPublicId(ID, RANDOM)).toBe(`chefs/${ID}/photo-${RANDOM}`);
+  });
+
+  it('makes a different random part each time', () => {
+    const first = newChefPhotoPublicId(ID);
+    const second = newChefPhotoPublicId(ID);
+
+    expect(first).not.toBe(second);
+    expect(first).toMatch(new RegExp(`^chefs/${ID}/photo-[0-9a-f]{12}$`));
+  });
+
+  it.each(['../etc', 'not-a-uuid', ''])(
+    'refuses a chef id that is not a UUID: "%s"',
+    (bad) => {
+      expect(() => newChefPhotoPublicId(bad, RANDOM)).toThrow();
+    },
+  );
+
+  it('refuses a random part that is not 12 lowercase hex characters', () => {
+    expect(() => newChefPhotoPublicId(ID, 'short')).toThrow();
+  });
+
+  it('accepts a name that belongs to the chef', () => {
+    expect(isChefPhotoPublicIdFor(ID, newChefPhotoPublicId(ID, RANDOM))).toBe(true);
+  });
+
+  it("refuses another chef's photo name", () => {
+    expect(isChefPhotoPublicIdFor(ID, newChefPhotoPublicId(OTHER_ID, RANDOM))).toBe(false);
+  });
+
+  it('refuses a restaurant cover name', () => {
+    expect(isChefPhotoPublicIdFor(ID, newCoverPublicId(ID, RANDOM))).toBe(false);
+  });
+
+  it.each([
+    `chefs/${ID}/photo-abc`,
+    `chefs/${ID}/photo-${RANDOM}.jpg`,
+    `chefs/${ID}/x/photo-${RANDOM}`,
+    `../chefs/${ID}/photo-${RANDOM}`,
+  ])('refuses a name with the wrong shape: %s', (bad) => {
+    expect(isChefPhotoPublicIdFor(ID, bad)).toBe(false);
+  });
+});
+
+describe('publicIdFromChefPhotoUrl', () => {
+  const url = buildImageUrl('salekfeg', `chefs/${ID}/photo-${RANDOM}`);
+
+  it('gives back the file name for an address we built for this chef', () => {
+    expect(publicIdFromChefPhotoUrl('salekfeg', ID, url)).toBe(
+      `chefs/${ID}/photo-${RANDOM}`,
+    );
+  });
+
+  it('gives null when the address is for a different cloud', () => {
+    expect(publicIdFromChefPhotoUrl('other-cloud', ID, url)).toBeNull();
+  });
+
+  it("gives null for another chef's photo", () => {
+    expect(publicIdFromChefPhotoUrl('salekfeg', OTHER_ID, url)).toBeNull();
+  });
+
+  it.each([
+    'https://example.com/x.png',
+    `${url}?x=1`,
+    '',
+    'not a url',
+  ])('gives null for something we did not build: "%s"', (bad) => {
+    expect(publicIdFromChefPhotoUrl('salekfeg', ID, bad)).toBeNull();
   });
 });

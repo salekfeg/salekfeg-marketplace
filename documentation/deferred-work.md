@@ -51,6 +51,9 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Days off are worked out in UK time (Europe/London). The Phase 8 booking flow must use the same rule, and must also check the weekdays, the minimum notice and the blocked days against the requested date.
 - [ ] Past days off are hidden from the list but stay in the database. Add a clean-up if the table ever grows.
 - [ ] Days off can be changed in the same states as packages (draft, rejected, approved). Revisit if chefs need to change them while a review is pending.
+- [ ] Chef photos are not scanned for harmful content. Consider Cloudinary's moderation add-on before launch (same item as restaurant covers).
+- [ ] The portfolio gallery (up to 8 photos, chef_portfolio_images) reuses the same machinery with its own file-name shape. Build after the profile photo is on the website.
+- [ ] The confirm request body class is still called ConfirmCoverImageDto, though chef photos use it too. Rename it to ConfirmImageDto when convenient.
 
 ## Security and accounts
 
