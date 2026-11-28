@@ -38,14 +38,16 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Dish photos and chef photos reuse the same image machinery (a new file-name shape, a new endpoint each).
 - [ ] Chef availability is a guide (weekdays, minimum notice, days off), not a lock. The booking flow in Phase 8 must still check the date against it, and chefs still accept each request.
 - [ ] Booking request management is built in Phase 8, not Phase 6 (decided).
-- [ ] Require at least one active package before a chef application can be submitted, once chef packages exist (Phase 6, later task).
+- [x] Require at least one active package before a chef application can be submitted, once chef packages exist (Phase 6, later task).
 - [ ] The availableWeekdays column can be empty (NULL) in the database, a Prisma default for lists. The code treats it as "no days". Consider a NOT NULL change later.
 - [ ] Place names are only cleaned when saved or searched. Existing rows saved before this change (there are none yet) would not be cleaned.
 - [ ] Email the chef when their application is approved, rejected, suspended or reinstated (Phase 10)
 - [ ] Chef review shares its query and reason rules with restaurant review. If the two ever need different rules, split them.
-- [ ] Require at least one active package before a chef application can be submitted (Task 142).
+- [x] Require at least one active package before a chef application can be submitted (Task 142).
 - [ ] The forms send every field on each save, so audit entries for updates list all the fields. Send only the changed fields so the audit is more precise (restaurants and chefs).
 - [ ] Chef packages sort by name. Add drag-and-drop ordering later if chefs ask for it.
+- [ ] The "at least one visible package" rule is checked only when submitting. An approved chef can later hide or delete all their packages. Decide whether to block that.
+- [ ] The package count and the submit write are separate steps, so a package deleted at the same instant could slip through. Harmless, but tighten if it ever matters.
 
 ## Security and accounts
 

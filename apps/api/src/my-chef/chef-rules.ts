@@ -5,6 +5,8 @@ export interface ChefSubmissionFields {
   serviceAreas: string[];
   // The database column can be empty, which is treated as "no days".
   availableWeekdays: number[] | null;
+  // How many packages customers can see. Hidden packages are not counted.
+  activePackageCount: number;
 }
 
 const isBlank = (value: string | null) => value === null || value.trim() === '';
@@ -24,6 +26,11 @@ export function missingForChefSubmission(chef: ChefSubmissionFields): string[] {
   }
   if ((chef.availableWeekdays ?? []).length === 0) {
     missing.push('Choose at least one day you take bookings before submitting.');
+  }
+  if (chef.activePackageCount < 1) {
+    missing.push(
+      'Add at least one package that customers can see before submitting.',
+    );
   }
 
   return missing;

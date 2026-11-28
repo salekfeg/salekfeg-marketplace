@@ -7,6 +7,7 @@ const complete = {
   cuisines: ['Nigerian'],
   serviceAreas: ['Manchester'],
   availableWeekdays: [5, 6],
+  activePackageCount: 1,
 };
 
 describe('missingForChefSubmission', () => {
@@ -21,6 +22,7 @@ describe('missingForChefSubmission', () => {
       cuisines: [],
       serviceAreas: [],
       availableWeekdays: [],
+      activePackageCount: 0,
     });
 
     expect(missing).toEqual([
@@ -29,6 +31,7 @@ describe('missingForChefSubmission', () => {
       'Choose at least one cuisine before submitting.',
       'Add at least one area you cover before submitting.',
       'Choose at least one day you take bookings before submitting.',
+      'Add at least one package that customers can see before submitting.',
     ]);
   });
 
@@ -42,6 +45,14 @@ describe('missingForChefSubmission', () => {
     expect(
       missingForChefSubmission({ ...complete, availableWeekdays: null }),
     ).toEqual(['Choose at least one day you take bookings before submitting.']);
+  });
+
+  it('treats no visible packages as missing', () => {
+    expect(
+      missingForChefSubmission({ ...complete, activePackageCount: 0 }),
+    ).toEqual([
+      'Add at least one package that customers can see before submitting.',
+    ]);
   });
 });
 

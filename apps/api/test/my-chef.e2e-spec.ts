@@ -24,6 +24,9 @@ type Row = Record<string, any>;
 let chefs: Row[] = [];
 let audits: Row[] = [];
 let failNextAudit = false;
+// How many visible packages the chef has. The default lets submissions pass, and one test sets it to 0.
+let activePackages = 1;
+let lastPackageCountWhere: Row | null = null;
 let beforeUpdateMany: (() => void) | null = null;
 // Changes made "by someone else" at the same moment. Rolling back OUR transaction must not undo them.
 let externalChanges: Array<() => void> = [];
@@ -126,6 +129,12 @@ const prismaMock = {
         Object.assign(row, data, { updatedAt: new Date() });
       }
       return { count: matching.length };
+    },
+  },
+    chefPackage: {
+    count: async ({ where }: { where: Row }) => {
+      lastPackageCountWhere = where;
+      return activePackages;
     },
   },
   auditLog: {
@@ -557,6 +566,33 @@ describe('My chef application (e2e, in-memory store)', () => {
     expect(chefs[0].submittedAt).toBeNull();
     expect(chefs[0].foodSafetyDeclaredAt).toBeNull();
     expect(audits).toHaveLength(0);
+  });
+
+    it("needs at least one visible package, and counts only this chef's visible ones", async () => {
+    seed();
+    activePackages = 0;
+
+    try {
+      const res = await as(server().post('/me/chef/submit')).send(DECLARE).expect(400);
+
+      expect(res.body.message).toEqual(
+        expect.arrayContaining([
+          'Add at least one package that customers can see before submitting.',
+        ]),
+      );
+      expect(chefs[0].status).toBe('DRAFT');
+      expect(audits).toHaveLength(0);
+    } finally {
+      activePackages = 1;
+    }
+
+    await as(server().post('/me/chef/submit')).send(DECLARE).expect(200);
+
+    // Only this chef's packages, and only the ones customers can see.
+    expect(lastPackageCountWhere).toEqual({
+      chefProfileId: chefs[0].id,
+      isActive: true,
+    });
   });
 
   it('says there is nothing to submit when there is no application', async () => {

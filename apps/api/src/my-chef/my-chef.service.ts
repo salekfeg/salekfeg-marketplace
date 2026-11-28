@@ -261,7 +261,12 @@ export class MyChefService {
       throw new ConflictException(CHEF_CANNOT_SUBMIT_MESSAGE);
     }
 
-    const missing = missingForChefSubmission(current);
+    // Hidden packages do not count: customers must be able to see at least one.
+    const activePackageCount = await this.prisma.chefPackage.count({
+      where: { chefProfileId: current.id, isActive: true },
+    });
+    const missing = missingForChefSubmission({ ...current, activePackageCount });
+
     if (missing.length > 0) {
       throw new BadRequestException(missing);
     }
