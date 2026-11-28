@@ -55,7 +55,7 @@ const ownChefSelect = {
 } as const;
 
 // A chef may edit in these states. While pending review or suspended, editing is refused.
-const EDITABLE_STATUSES: ListingStatus[] = [
+export const EDITABLE_STATUSES: ListingStatus[] = [
   ListingStatus.DRAFT,
   ListingStatus.REJECTED,
   ListingStatus.APPROVED,

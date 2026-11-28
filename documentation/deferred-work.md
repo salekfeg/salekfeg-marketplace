@@ -43,6 +43,9 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Place names are only cleaned when saved or searched. Existing rows saved before this change (there are none yet) would not be cleaned.
 - [ ] Email the chef when their application is approved, rejected, suspended or reinstated (Phase 10)
 - [ ] Chef review shares its query and reason rules with restaurant review. If the two ever need different rules, split them.
+- [ ] Require at least one active package before a chef application can be submitted (Task 142).
+- [ ] The forms send every field on each save, so audit entries for updates list all the fields. Send only the changed fields so the audit is more precise (restaurants and chefs).
+- [ ] Chef packages sort by name. Add drag-and-drop ordering later if chefs ask for it.
 
 ## Security and accounts
 
