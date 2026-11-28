@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { ChefDaysOff } from "@/components/chef/chef-days-off";
 import { ChefPackages } from "@/components/chef/chef-packages";
 import { Button } from "@/components/ui/button";
 import { cuisineOptions } from "@/config/listings";
@@ -442,7 +443,7 @@ export function ChefApplication() {
               </Link>
               <span className="text-muted-foreground">
                 {" "}
-                Photos and days off are coming soon.
+                    A profile photo is coming soon.
               </span>
             </p>
           ) : null}
@@ -622,6 +623,8 @@ export function ChefApplication() {
         )}
       </form>
       {chef ? <ChefPackages status={chef.status} /> : null}
+
+      {chef ? <ChefDaysOff status={chef.status} /> : null}
     </div>
   );
 }

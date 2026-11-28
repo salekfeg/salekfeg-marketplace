@@ -100,6 +100,8 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] The chef dashboard only has the application so far. Packages, days off, profile photo and portfolio come next.
 - [ ] Add an Administration link to the header for administrators.
 - [ ] The menu editor and the chef packages section share the same price-form pattern and notices. Consider one shared component.
+- [ ] The days off date picker is the browser's own, so its look varies between browsers and phones. Replace it with a calendar component if it feels clumsy.
+- [ ] The chef dashboard is getting long (application, packages, days off, soon a photo). Consider tabs or separate pages.
 
 ## Legal
 

@@ -127,7 +127,7 @@ export async function ChefView({ slug }: { slug: string }) {
                 <div className="shrink-0 text-right">
                   <p className="text-xs text-muted-foreground">Guide price</p>
                   <p className="font-semibold">
-                    From  {formatPence(item.indicativePriceInPence)}
+                    From {formatPence(item.indicativePriceInPence)}
                   </p>
                 </div>
               </li>
