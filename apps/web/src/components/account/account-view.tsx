@@ -13,7 +13,7 @@ const GENERIC_MESSAGE = "Something went wrong. Please try again.";
 const roleLabels: Record<string, string> = {
   CUSTOMER: "Customer",
   RESTAURANT_OWNER: "Restaurant owner",
-  HOME_CHEF: "Home chef",
+  HOME_CHEF: "Home visit chef",
   ADMIN: "Administrator",
 };
 

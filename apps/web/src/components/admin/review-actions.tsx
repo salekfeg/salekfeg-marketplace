@@ -43,7 +43,7 @@ const notes: Record<"restaurant" | "chef", Record<ReviewAction, string>> = {
   },
   chef: {
     approve:
-      "Approving makes this profile public and gives the chef the home chef role.",
+      "Approving makes this profile public and gives the chef the home visit chef role.",
     reject: "The chef will see your reason, and can edit and submit again.",
     suspend:
       "Suspending hides this profile from customers and stops the chef editing it. The chef will see your reason.",

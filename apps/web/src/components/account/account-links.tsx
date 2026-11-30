@@ -14,7 +14,7 @@ export function AccountLinks() {
       <section className="rounded-2xl border border-border bg-card p-6">
         <h2 className="text-xl font-semibold">Administration</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Review restaurant and home chef applications.
+          Review restaurant and home visit chef applications.
         </p>
         <Link
           href="/admin"
@@ -47,17 +47,17 @@ export function AccountLinks() {
       </section>
 
       <section className="rounded-2xl border border-border bg-card p-6">
-        <h2 className="text-xl font-semibold">Your home chef profile</h2>
+        <h2 className="text-xl font-semibold">Your home visit chef profile</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {isChef
-            ? "Manage your home chef profile."
-            : "Offer your cooking as a home chef, or check the status of your application."}
+            ? "Manage your home visit chef profile."
+            : "Offer your cooking as a home visit chef, or check the status of your application."}
         </p>
         <Link
           href="/dashboard/chef"
           className="mt-3 inline-block font-medium text-primary-dark underline underline-offset-4"
         >
-          {isChef ? "Go to your profile" : "Home chef application"}
+          {isChef ? "Go to your profile" : "Home visit chef application"}
         </Link>
       </section>
     </>

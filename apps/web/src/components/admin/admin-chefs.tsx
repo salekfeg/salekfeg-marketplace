@@ -25,10 +25,10 @@ const tabs: Array<{ status: ListingStatus; label: string; empty: string }> = [
   {
     status: "PENDING_APPROVAL",
     label: "Waiting for review",
-    empty: "No home chef applications are waiting for review.",
+    empty: "No home visit chef applications are waiting for review.",
   },
-  { status: "APPROVED", label: "Approved", empty: "No approved home chefs yet." },
-  { status: "SUSPENDED", label: "Suspended", empty: "No suspended home chefs." },
+  { status: "APPROVED", label: "Approved", empty: "No approved home visit chefs yet." },
+  { status: "SUSPENDED", label: "Suspended", empty: "No suspended home visit chefs." },
   { status: "REJECTED", label: "Rejected", empty: "No rejected applications." },
 ];
 
@@ -41,7 +41,7 @@ const statusLabels: Record<ListingStatus, string> = {
 };
 
 const doneText: Record<ReviewAction, string> = {
-  approve: "approved. The profile is now public and the chef has home chef access.",
+  approve: "approved. The profile is now public and the chef has home visit chef access.",
   reject: "rejected. The chef can see your reason.",
   suspend: "suspended. The profile is no longer public.",
   reinstate: "reinstated. The profile is public again.",
@@ -437,7 +437,7 @@ export function AdminChefs() {
 
       <section aria-labelledby="chef-applications-heading" className="space-y-4">
         <h2 id="chef-applications-heading" className="sr-only">
-          Home chef applications
+          Home Visit Chef applications
         </h2>
         {content}
       </section>

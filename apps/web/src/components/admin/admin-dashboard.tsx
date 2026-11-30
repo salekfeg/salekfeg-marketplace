@@ -30,7 +30,7 @@ export function AdminDashboard() {
           onClick={() => setSection("chefs")}
           className="h-11 rounded-full px-6"
         >
-          Home chefs
+          Home Visit Chefs
         </Button>
       </nav>
 

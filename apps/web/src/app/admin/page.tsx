@@ -14,7 +14,7 @@ export default function AdminPage() {
       <PageIntro
         eyebrow="Administration"
         title="Applications"
-        text="Review restaurants and home chefs that want to join the marketplace. Every decision is recorded in the audit log."
+        text="Review restaurants and home visit chefs that want to join the marketplace. Every decision is recorded in the audit log."
       />
       <div className="mx-auto w-full max-w-5xl px-6 pb-16">
         <AdminDashboard />
