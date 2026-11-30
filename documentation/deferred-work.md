@@ -120,6 +120,10 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] The crop window and the position maths have no automated tests (the maths is checked with a Node script). Add browser tests when the website gets a test runner.
 - [ ] Restaurant covers still upload without cropping. A 16:9 crop could reuse the crop window.
 - [ ] iPhone HEIC photos usually reach the browser already converted to JPEG, but if one does not, the message asks the chef to convert it.
+- [ ] The gallery adds one photo at a time. Let chefs choose several at once and upload them one after another.
+- [ ] The web gallery limit (MAX_PHOTOS = 8 in chef-portfolio.tsx) is a copy of the API's MAX_PORTFOLIO_IMAGES. If the API limit changes, change both, or have the API send the limit.
+- [ ] Gallery photos are always re-saved as JPEG at 1600 px, so transparent PNGs get a white background. Fine for food photos.
+- [ ] The chef dashboard is now long (application, photo, packages, days off, gallery). Split it into tabs or pages.
 
 ## Legal
 

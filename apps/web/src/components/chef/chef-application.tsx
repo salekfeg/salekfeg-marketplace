@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { cuisineOptions } from "@/config/listings";
 import { ApiError } from "@/lib/api";
 import { ChefPhoto } from "@/components/chef/chef-photo";
+import { ChefPortfolio } from "@/components/chef/chef-portfolio";
 import {
   createMyChef,
   fetchMyChef,
@@ -637,6 +638,7 @@ export function ChefApplication() {
       {chef ? <ChefPackages status={chef.status} /> : null}
 
       {chef ? <ChefDaysOff status={chef.status} /> : null}
+      {chef ? <ChefPortfolio status={chef.status} /> : null}
     </div>
   );
 }
