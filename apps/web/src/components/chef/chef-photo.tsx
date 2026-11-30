@@ -26,8 +26,10 @@ export function ChefPhoto({
   return (
     <ImageUploadSection
       heading="Profile photo"
-      help="A photo customers see on your profile. JPEG, PNG or WebP, up to 5 MB. Only upload photos you own or have permission to use."
+      help="A photo customers see on your profile, shown in a circle. Choose a JPEG, PNG or WebP photo up to 20 MB, then move and zoom it before it uploads. Only upload photos you own or have permission to use."
       kind="chef"
+      crop="circle"
+      name={name}
       imageUrl={photoUrl}
       alt={`Photo of ${name}`}
       emptyLabel="No photo yet"

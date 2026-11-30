@@ -1,8 +1,10 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { ChefAvatar } from "@/components/listings/chef-avatar";
 import { ListingImage } from "@/components/listings/listing-image";
+import { PhotoCropDialog } from "@/components/listings/photo-crop-dialog";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import {
@@ -14,15 +16,20 @@ import {
 const GENERIC_MESSAGE = "Something went wrong. Please try again.";
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BYTES = 5 * 1024 * 1024;
+// With the crop window, the chosen file can be big, because only a small cropped picture is uploaded.
+const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
 
 // One upload section for any kind of listing photo. The page gives it the three API calls:
 // ask for an upload permission, confirm an upload, remove the image.
+// With crop="circle" the photo is shown round, and choosing a file opens the crop window first.
 // The checks here are a courtesy for quick feedback. Our API checks the real format and size
 // again after the upload, and that is the check that counts.
 export function ImageUploadSection({
   heading,
   help,
   kind,
+  crop,
+  name,
   imageUrl,
   alt,
   emptyLabel,
@@ -39,6 +46,8 @@ export function ImageUploadSection({
   heading: string;
   help: string;
   kind: "restaurant" | "chef";
+  crop?: "circle";
+  name?: string;
   imageUrl: string | null;
   alt: string;
   emptyLabel: string;
@@ -58,6 +67,15 @@ export function ImageUploadSection({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  // A temporary local address for the file being cropped. Null when no crop window is open.
+  const [pendingUrl, setPendingUrl] = useState<string | null>(null);
+
+  // Frees the temporary address when the crop window closes or this section goes away.
+  useEffect(() => {
+    return () => {
+      if (pendingUrl) URL.revokeObjectURL(pendingUrl);
+    };
+  }, [pendingUrl]);
 
   function showFailure(caught: unknown) {
     if (caught instanceof ApiError && caught.status === 401) {
@@ -71,25 +89,10 @@ export function ImageUploadSection({
     );
   }
 
-  async function onChoose(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    // Lets the same file be chosen again later.
-    event.target.value = "";
-    if (!file) return;
-
+  async function startUpload(file: File) {
     setNotice(null);
     setError(null);
     setConfirmingRemove(false);
-
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      setError("Please choose a JPEG, PNG or WebP image.");
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      setError("That image is larger than 5 MB. Please choose a smaller one.");
-      return;
-    }
-
     setBusy("upload");
     try {
       const upload = await onRequestUpload();
@@ -102,6 +105,47 @@ export function ImageUploadSection({
     } finally {
       setBusy(null);
     }
+  }
+
+  function onChoose(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    // Lets the same file be chosen again later.
+    event.target.value = "";
+    if (!file) return;
+
+    setNotice(null);
+    setError(null);
+    setConfirmingRemove(false);
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      setError(
+        file.type === "image/heic" || file.type === "image/heif"
+          ? "HEIC photos cannot be opened here. Please convert it to a JPEG first."
+          : "Please choose a JPEG, PNG or WebP image.",
+      );
+      return;
+    }
+
+    if (crop) {
+      if (file.size > MAX_SOURCE_BYTES) {
+        setError("That image is larger than 20 MB. Please choose a smaller one.");
+        return;
+      }
+      setPendingUrl(URL.createObjectURL(file));
+      return;
+    }
+
+    if (file.size > MAX_BYTES) {
+      setError("That image is larger than 5 MB. Please choose a smaller one.");
+      return;
+    }
+    void startUpload(file);
+  }
+
+  // The crop window hands back the finished square picture, and the normal upload takes over.
+  function onCropped(file: File) {
+    setPendingUrl(null);
+    void startUpload(file);
   }
 
   async function onRemoveClick() {
@@ -132,7 +176,19 @@ export function ImageUploadSection({
         <p className="mt-1 text-sm text-muted-foreground">{help}</p>
       </div>
 
-      {imageUrl ? (
+      {crop === "circle" ? (
+        <div className="flex items-center gap-4">
+          <ChefAvatar
+            name={name ?? ""}
+            photoUrl={imageUrl}
+            size="lg"
+            alt={imageUrl ? alt : ""}
+          />
+          {imageUrl ? null : (
+            <p className="text-sm text-muted-foreground">{emptyLabel}</p>
+          )}
+        </div>
+      ) : imageUrl ? (
         <ListingImage
           kind={kind}
           src={imageUrl}
@@ -228,6 +284,15 @@ export function ImageUploadSection({
           ) : null}
         </>
       )}
+
+      {pendingUrl ? (
+        <PhotoCropDialog
+          key={pendingUrl}
+          src={pendingUrl}
+          onUse={onCropped}
+          onCancel={() => setPendingUrl(null)}
+        />
+      ) : null}
     </section>
   );
 }

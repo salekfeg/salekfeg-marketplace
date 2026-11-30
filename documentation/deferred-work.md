@@ -111,6 +111,10 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Wording: the product is now called "Home visit chefs". The public pages use it. A pass is still needed over the dashboard, the admin pages, the Account page, error messages and the Terms and Privacy drafts.
 - [ ] Cloudinary shows uploads under "Assets", not in per-chef folders, because the account uses dynamic folders. Set asset_folder in the signed upload if a tidy Media Library matters.
 - [ ] The public chef page does not show specific days off. The Phase 8 booking request checks them.
+- [ ] The crop window has no pinch-to-zoom (the slider and buttons cover phones), no rotation, and cannot re-crop a saved photo (choose the file again). Add if chefs ask.
+- [ ] The crop window and the position maths have no automated tests (the maths is checked with a Node script). Add browser tests when the website gets a test runner.
+- [ ] Restaurant covers still upload without cropping. A 16:9 crop could reuse the crop window.
+- [ ] iPhone HEIC photos usually reach the browser already converted to JPEG, but if one does not, the message asks the chef to convert it.
 
 ## Legal
 
