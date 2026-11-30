@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
+import { ChefGallery } from "@/components/chefs/chef-gallery";
 import { ChefAvatar } from "@/components/listings/chef-avatar";
 import { DemoBadge } from "@/components/listings/demo-badge";
 import { ApiError } from "@/lib/api";
@@ -104,6 +105,10 @@ export async function ChefView({ slug }: { slug: string }) {
               </h2>
               <p className="mt-3 text-lg text-muted-foreground">{chef.bio}</p>
             </section>
+          ) : null}
+
+          {chef.portfolio.length > 0 ? (
+            <ChefGallery name={chef.displayName} images={chef.portfolio} />
           ) : null}
 
           {chef.specialities.length > 0 ? (

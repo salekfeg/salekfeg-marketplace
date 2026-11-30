@@ -64,6 +64,8 @@ export type ChefDetail = ChefSummary & {
   // 1 is Monday and 7 is Sunday. The database column can be empty.
   availableWeekdays: number[] | null;
   minimumNoticeDays: number;
+  // The chef's gallery photos, in order. The addresses are ones our API built.
+  portfolio: { id: string; imageUrl: string }[];
   packages: ChefPackage[];
 };
 

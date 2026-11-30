@@ -124,6 +124,9 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] The web gallery limit (MAX_PHOTOS = 8 in chef-portfolio.tsx) is a copy of the API's MAX_PORTFOLIO_IMAGES. If the API limit changes, change both, or have the API send the limit.
 - [ ] Gallery photos are always re-saved as JPEG at 1600 px, so transparent PNGs get a white background. Fine for food photos.
 - [ ] The chef dashboard is now long (application, photo, packages, days off, gallery). Split it into tabs or pages.
+- [ ] The gallery viewer has no swipe gestures, no pinch zoom and does not preload the next photo. Add if visitors ask.
+- [ ] Gallery thumbnails are square crops chosen by Cloudinary ("g_auto"). Consider showing photos uncropped, for dishes with unusual shapes.
+- [ ] Gallery photos have no captions or alt text of their own. Add a short caption field if chefs want it.
 
 ## Legal
 
