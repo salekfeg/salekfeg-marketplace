@@ -151,6 +151,11 @@ export class ListingsService {
         ...chefCardSelect,
         availableWeekdays: true,
         minimumNoticeDays: true,
+        portfolio: {
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+          select: { id: true, imageUrl: true },
+        },
+      
         packages: {
           // Inactive packages are hidden from the public profile.
           where: { isActive: true },

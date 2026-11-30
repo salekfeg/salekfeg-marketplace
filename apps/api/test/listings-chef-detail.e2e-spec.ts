@@ -27,6 +27,13 @@ const chefRow = {
   photoUrl: 'https://res.cloudinary.com/salekfeg/image/upload/f_auto,q_auto/chefs/x/photo-abcdef012345',
   availableWeekdays: [5, 6, 7],
   minimumNoticeDays: 3,
+    portfolio: [
+    {
+      id: 'g1',
+      imageUrl:
+        'https://res.cloudinary.com/salekfeg/image/upload/f_auto,q_auto/chefs/x/portfolio-abcdef012345',
+    },
+  ],
   packages: [
     {
       id: 'p1',
@@ -77,6 +84,7 @@ describe('Public chef page (e2e, database mocked)', () => {
       minimumNoticeDays: 3,
     });
     expect(res.body.packages).toHaveLength(1);
+    expect(res.body.portfolio).toEqual(chefRow.portfolio);
   });
 
   it('asks the database for exactly the public columns and nothing private', async () => {
@@ -96,6 +104,7 @@ describe('Public chef page (e2e, database mocked)', () => {
         'availableWeekdays',
         'minimumNoticeDays',
         'packages',
+        'portfolio',
       ].sort(),
     );
     for (const secret of [
@@ -116,6 +125,13 @@ describe('Public chef page (e2e, database mocked)', () => {
     await request(app.getHttpServer()).get('/chefs/chef-ada').expect(200);
 
     expect(calls[0].where).toEqual({ slug: 'chef-ada', status: 'APPROVED' });
+    const portfolio = calls[0].select.portfolio;
+    expect(Object.keys(portfolio.select).sort()).toEqual(['id', 'imageUrl']);
+    expect(portfolio.orderBy).toEqual([
+      { sortOrder: 'asc' },
+      { createdAt: 'asc' },
+      { id: 'asc' },
+    ]);
     const packages = calls[0].select.packages;
     expect(packages.where).toEqual({ isActive: true });
     expect(Object.keys(packages.select).sort()).toEqual(

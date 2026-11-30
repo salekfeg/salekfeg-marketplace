@@ -11,3 +11,7 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 // The preset shrinks images so neither side is longer than this many pixels.
 export const MAX_IMAGE_DIMENSION = 2000;
+
+// The most photos a chef may keep in their portfolio gallery. This is also a cost control: storage
+// and delivery are paid for in Cloudinary credits. Lowering it later never removes existing photos.
+export const MAX_PORTFOLIO_IMAGES = 8;

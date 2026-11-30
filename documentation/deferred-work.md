@@ -54,6 +54,11 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Chef photos are not scanned for harmful content. Consider Cloudinary's moderation add-on before launch (same item as restaurant covers).
 - [ ] The portfolio gallery (up to 8 photos, chef_portfolio_images) reuses the same machinery with its own file-name shape. Build after the profile photo is on the website.
 - [ ] The confirm request body class is still called ConfirmCoverImageDto, though chef photos use it too. Rename it to ConfirmImageDto when convenient.
+- [ ] Gallery cost control: the limit is MAX_PORTFOLIO_IMAGES (8) in image-rules.ts. After a real test month, check Cloudinary credit usage and lower it (for example to 6) if costs bite. Existing photos are never removed by lowering it.
+- [ ] The gallery limit is checked just before the write, so two simultaneous confirmations could slip one extra photo through. Harmless, same as the menu limits.
+- [ ] Gallery photos have no captions and no reordering yet (they show in the order they were added).
+- [ ] When a chef profile is deleted its gallery files stay in Cloudinary. Add a clean-up when profile deletion exists.
+- [ ] API messages for chefs still say "home chef" in places. Include them in the "Home visit chef" wording pass.
 
 ## Security and accounts
 

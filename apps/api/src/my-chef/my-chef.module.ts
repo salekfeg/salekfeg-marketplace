@@ -9,6 +9,8 @@ import { ChefPackagesController } from './chef-packages.controller.js';
 import { ChefPackagesService } from './chef-packages.service.js';
 import { ChefPhotoController } from './chef-photo.controller.js';
 import { ChefPhotoService } from './chef-photo.service.js';
+import { ChefPortfolioController } from './chef-portfolio.controller.js';
+import { ChefPortfolioService } from './chef-portfolio.service.js';
 import { MyChefController } from './my-chef.controller.js';
 import { MyChefService } from './my-chef.service.js';
 
@@ -19,12 +21,14 @@ import { MyChefService } from './my-chef.service.js';
     ChefPackagesController,
     ChefDaysOffController,
     ChefPhotoController,
+    ChefPortfolioController,
   ],
   providers: [
     MyChefService,
     ChefPackagesService,
     ChefDaysOffService,
     ChefPhotoService,
+    ChefPortfolioService,
   ],
 })
 export class MyChefModule {}
