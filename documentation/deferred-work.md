@@ -77,6 +77,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Point create-admin.ts at the shared prompt.ts helper (it still has its own copy of the keyboard code)
 - [ ] Rotate the Cloudinary API secret before launch, and at once if it was ever pasted into a chat, a file or a screenshot. Use separate Cloudinary accounts (or at least separate credentials) for development and production.
 - [ ] Image rules: who owns the copyright in uploaded photos (a line in the real Terms), a way to report or remove an inappropriate image, and a cleanup for uploads that were never confirmed.
+- [ ] LAUNCH BLOCKER, before any real home visit chef is approved: identity verification through a specialist provider (document check, live selfie, duplicate-face detection). We store only the result (verified, when, provider reference), never ID images or numbers. Admin approval requires it, and the public page shows only an "ID verified" badge. Compare providers first (UK coverage, duplicate detection, retention, data location, price).
 
 ## Website
 
@@ -132,6 +133,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 
 - [ ] Terms and conditions and Privacy policy: the pages are outlines only. A qualified UK legal professional must write or review them (UK GDPR, consumer rights, marketplace terms) before launch.
 - [ ] Home chef food safety: UK rules for cooking at someone's home (registering with the local council, food hygiene training, insurance) need confirming with a qualified adviser. The application starts with a declaration checkbox only. Decide whether chefs should upload evidence, and what the Terms say.
+- [ ] Identity checks involve biometric data: complete a data protection impact assessment, settle the lawful basis and explicit consent, agree the provider contract (controller or processor, retention, no model training on our users' data), update Terms and Privacy, and ask whether ICO registration applies. Take UK professional advice.
 
 ## Code tidy-up
 
@@ -140,6 +142,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] "shadcn" is listed as a runtime dependency of the website. Check whether it should be a dev dependency.
 - [ ] Prisma 8 is in release-candidate stage and pnpm has a newer version. We stay on the pinned versions until a stable upgrade is planned.
 - [ ] The two Cloudinary check scripts each contain their own copy of the test PNG builder. Move it into one shared file.
+- [ ] A script that finds and deletes Cloudinary files under chefs/ and restaurants/ that no database row points to. Test clean-ups keep leaving orphan files when a profile is deleted with photos still attached.
 
 ## Phase 11 deployment checklist
 
