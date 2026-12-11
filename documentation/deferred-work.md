@@ -65,6 +65,11 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] A customer or restaurant with orders cannot be deleted (RESTRICT). When account deletion exists (UK GDPR), orders must be anonymised, not deleted. Clean-up SQL for test data must delete orders first.
 - [ ] Order references are random (SF-XXXXXXXX), generated with a retry on the rare clash when orders are created.
 - [ ] The service fee is a fixed amount per order. Consider a percentage option later.
+- [ ] Opening hours do not know about bank holidays or one-off closures. Add special days later (the "Pause orders" switch covers emergencies).
+- [ ] When an admin cancels an order after the restaurant has accepted it, the rules refund it automatically. A "refund or not" decision step, and partial refunds, are for when real payments are added.
+- [ ] Customers cannot cancel after the restaurant accepts. They have to contact support, and an admin cancels. Revisit once real orders show what customers need.
+- [ ] A restaurant can close while a customer is still filling a cart, so opening hours and the Pause switch must be checked again when the order is placed, not only when the cart is shown.
+- [ ] Order status moves are not yet applied by any endpoint. They are used by the order APIs in the next tasks.
 
 ## Security and accounts
 
