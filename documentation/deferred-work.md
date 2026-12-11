@@ -70,6 +70,10 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Customers cannot cancel after the restaurant accepts. They have to contact support, and an admin cancels. Revisit once real orders show what customers need.
 - [ ] A restaurant can close while a customer is still filling a cart, so opening hours and the Pause switch must be checked again when the order is placed, not only when the cart is shown.
 - [ ] Order status moves are not yet applied by any endpoint. They are used by the order APIs in the next tasks.
+- [ ] Delivery areas are matched by outward postcode code only (first part, like M1). "M1" covers postcodes starting M1 and not M14. The order task must take the customer's postcode, remove spaces, make it capitals and drop the last three characters to get its first part, then compare it exactly with the list. Real distance search is still on this list.
+- [ ] Replacing the opening hours does not check for two browser tabs saving at once. The last save wins. Harmless for now.
+- [ ] The rate limit on ordering and opening-hours changes (120 an hour) has no automated test, like the menu limits.
+- [ ] Opening hours and ordering settings are for approved restaurants only. A restaurant therefore cannot prepare hours before approval. Revisit if owners ask.
 
 ## Security and accounts
 
