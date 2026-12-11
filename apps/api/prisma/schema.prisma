@@ -1,6 +1,7 @@
 // Salekfeg database schema (PostgreSQL).
 // Phase 3 added identity and sessions. Phase 4 added restaurants, menus and chef profiles.
-// Phase 5 added the audit log. Phase 6 adds chef availability and portfolio images.
+// Phase 5 added the audit log. Phase 6 added chef availability and portfolio images.
+// Phase 7 adds ordering: opening hours, orders, order lines and platform settings.
 // More tables come in later phases.
 
 generator client {
@@ -42,6 +43,32 @@ enum MenuItemAvailability {
   UNAVAILABLE
 }
 
+// Where an order is in the kitchen. The money has its own status (PaymentStatus).
+enum OrderStatus {
+  PENDING_PAYMENT
+  PLACED
+  ACCEPTED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  COMPLETED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum OrderFulfilment {
+  COLLECTION
+  DELIVERY
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+  FAILED
+}
+
 // One row per person. This is the single login identity for the whole platform.
 model User {
   id              String        @id @default(uuid())
@@ -60,6 +87,7 @@ model User {
   restaurant  Restaurant?
   chefProfile ChefProfile?
   auditLogs   AuditLog[]
+  orders      Order[]
 
   @@map("users")
 }
@@ -116,13 +144,41 @@ model Restaurant {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
+  // Ordering settings. A new restaurant takes collection orders only, and is not paused.
+  acceptsCollection     Boolean  @default(true)
+  acceptsDelivery       Boolean  @default(false)
+  deliveryFeeInPence    Int      @default(0)
+  minimumOrderInPence   Int      @default(0) // applies to delivery orders only
+  deliveryPostcodeAreas String[] @default([]) // for example "M1", "M2"
+  prepTimeMinutes       Int      @default(20)
+  ordersPaused          Boolean  @default(false)
+
   // A user who owns a restaurant cannot be deleted until the restaurant is dealt with.
-  owner      User           @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  categories MenuCategory[]
-  items      MenuItem[]
+  owner        User                     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  categories   MenuCategory[]
+  items        MenuItem[]
+  openingHours RestaurantOpeningHours[]
+  orders       Order[]
 
   @@index([status, city])
   @@map("restaurants")
+}
+
+// One opening period on one day of the week. A restaurant can have several per day (lunch and dinner).
+// The times are minutes after midnight in UK time, so 9:30 is 570 and midnight at the end of the day is 1440.
+// Weekdays are numbered 1 (Monday) to 7 (Sunday). A period cannot run past midnight: split it in two.
+model RestaurantOpeningHours {
+  id             String @id @default(uuid())
+  restaurantId   String
+  weekday        Int
+  opensAtMinute  Int
+  closesAtMinute Int
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, weekday, opensAtMinute])
+  @@index([restaurantId])
+  @@map("restaurant_opening_hours")
 }
 
 // A group of dishes on a restaurant's menu, for example "Soups".
@@ -151,6 +207,7 @@ model MenuItem {
   description  String?
   priceInPence Int
   availability MenuItemAvailability @default(AVAILABLE)
+  allergens    String[]             @default([]) // allergen codes, edited by the restaurant
   imageUrl     String?
   sortOrder    Int                  @default(0)
   createdAt    DateTime             @default(now())
@@ -159,6 +216,7 @@ model MenuItem {
   restaurant Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   // A category that still has dishes in it cannot be deleted.
   category   MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  orderItems OrderItem[]
 
   @@index([restaurantId])
   @@index([categoryId])
@@ -241,6 +299,83 @@ model ChefPortfolioImage {
 
   @@index([chefProfileId])
   @@map("chef_portfolio_images")
+}
+
+// One row per food order. Everything that could change later is COPIED here when the order is
+// placed (names, prices, fees, the commission rate), so an old order never changes.
+// Money is in whole pence. The commission is a percentage of the food subtotal only.
+model Order {
+  id                    String          @id @default(uuid())
+  reference             String          @unique // what people see and quote, for example "SF-7K3M9QXA"
+  customerId            String
+  restaurantId          String
+  restaurantName        String // a copy, in case the restaurant is renamed later
+  status                OrderStatus     @default(PENDING_PAYMENT)
+  paymentStatus         PaymentStatus   @default(PENDING)
+  paymentProvider       String? // for example "simulated"
+  paymentReference      String? // the payment provider's own id for this payment
+  fulfilment            OrderFulfilment
+  customerName          String // copies of the customer's details at the time of the order
+  customerPhone         String
+  deliveryAddressLine   String?
+  deliveryCity          String?
+  deliveryPostcode      String?
+  note                  String? // the customer's note to the restaurant
+  subtotalInPence       Int
+  deliveryFeeInPence    Int             @default(0)
+  serviceFeeInPence     Int             @default(0)
+  totalInPence          Int
+  commissionBasisPoints Int             @default(0) // the rate used for this order: 1000 means 10%
+  commissionInPence     Int             @default(0)
+  statusReason          String? // the reason given when an order is rejected or cancelled
+  placedAt              DateTime? // when payment succeeded
+  respondedAt           DateTime? // when the restaurant accepted or rejected it
+  estimatedReadyAt      DateTime?
+  expiresAt             DateTime? // an order nobody accepts by this time is cancelled and refunded
+  completedAt           DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  // A customer or restaurant with orders cannot be deleted. Their orders must be dealt with first.
+  customer   User        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  restaurant Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  items      OrderItem[]
+
+  @@index([customerId, createdAt])
+  @@index([restaurantId, status, createdAt])
+  @@index([status, expiresAt])
+  @@map("orders")
+}
+
+// One dish in an order. The name, price and allergens are COPIED, so deleting or editing the dish
+// later never changes an old order. The link to the dish is optional for the same reason.
+model OrderItem {
+  id               String   @id @default(uuid())
+  orderId          String
+  menuItemId       String?
+  name             String
+  unitPriceInPence Int
+  quantity         Int
+  lineTotalInPence Int
+  allergens        String[] @default([])
+
+  order    Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([menuItemId])
+  @@map("order_items")
+}
+
+// Settings for the whole platform. There is at most one row, with the id "default".
+// If the row does not exist, the code treats the commission and the service fee as zero.
+model PlatformSettings {
+  id                    String   @id @default("default")
+  commissionBasisPoints Int      @default(0) // a share of each order's food subtotal: 1000 means 10%
+  serviceFeeInPence     Int      @default(0) // a fixed fee added to each order for the customer
+  updatedAt             DateTime @updatedAt
+
+  @@map("platform_settings")
 }
 
 // One row per sensitive action, for example "an admin approved this restaurant".

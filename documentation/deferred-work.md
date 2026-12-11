@@ -59,6 +59,12 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Gallery photos have no captions and no reordering yet (they show in the order they were added).
 - [ ] When a chef profile is deleted its gallery files stay in Cloudinary. Add a clean-up when profile deletion exists.
 - [ ] API messages for chefs still say "home chef" in places. Include them in the "Home visit chef" wording pass.
+- [ ] Orders (Phase 7): commission and the service fee start at zero in platform_settings. Decide the real values, and build an admin screen to change them (audited), before real payments.
+- [ ] Opening periods cannot run past midnight. A restaurant open until 2am needs two periods (until 24:00, and from 00:00 the next day). Revisit if that is clumsy.
+- [ ] The dish allergen column exists but nothing edits it yet. Build editing, show allergens on the menu and at checkout, and confirm the legal requirements with the Food Standards Agency or an adviser.
+- [ ] A customer or restaurant with orders cannot be deleted (RESTRICT). When account deletion exists (UK GDPR), orders must be anonymised, not deleted. Clean-up SQL for test data must delete orders first.
+- [ ] Order references are random (SF-XXXXXXXX), generated with a retry on the rare clash when orders are created.
+- [ ] The service fee is a fixed amount per order. Consider a percentage option later.
 
 ## Security and accounts
 
