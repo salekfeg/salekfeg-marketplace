@@ -7,6 +7,7 @@ import {
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthenticatedUser } from '../auth/sessions.service.js';
 import { ListingStatus } from '../generated/prisma/client.js';
+import { normaliseAllergens } from '../common/allergens.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CategoryDto, CreateItemDto, UpdateItemDto } from './menu.dto.js';
 
@@ -35,6 +36,8 @@ const itemSelect = {
   description: true,
   priceInPence: true,
   availability: true,
+  allergens: true,
+  allergensConfirmedAt: true,
 } as const;
 
 const ITEM_FIELDS = [
@@ -388,5 +391,55 @@ export class MenuService {
     });
 
     return { message: 'Dish deleted' };
+  }
+
+  // Sets the allergen information for one dish and marks it confirmed. An empty list means the
+  // restaurant has confirmed that the dish contains none of the 14 regulated allergens.
+  async setItemAllergens(
+    user: AuthenticatedUser,
+    id: string,
+    codes: string[],
+    ipAddress?: string,
+  ) {
+    const restaurantId = await this.approvedRestaurantId(user.id);
+    const allergens = normaliseAllergens(codes);
+
+    const item = await this.prisma.$transaction(async (tx) => {
+      // The restaurant is part of the condition, so another restaurant's dish matches nothing.
+      const result = await tx.menuItem.updateMany({
+        where: { id, restaurantId },
+        data: { allergens, allergensConfirmedAt: new Date() },
+      });
+      if (result.count !== 1) {
+        throw new NotFoundException(ITEM_NOT_FOUND_MESSAGE);
+      }
+      await this.audit.record(
+        {
+          actorId: user.id,
+          action: 'menu.item_allergens_confirmed',
+          targetType: 'menu_item',
+          targetId: id,
+          // The allergen codes are logged on purpose: what a restaurant said about allergens, and
+          // when, has legal weight. No names or prices are logged.
+          metadata: {
+            restaurantId,
+            count: allergens.length,
+            ...(allergens.length > 0 ? { allergens: allergens.join(',') } : {}),
+          },
+          ipAddress,
+        },
+        tx,
+      );
+      const updated = await tx.menuItem.findFirst({
+        where: { id, restaurantId },
+        select: itemSelect,
+      });
+      if (!updated) {
+        throw new NotFoundException(ITEM_NOT_FOUND_MESSAGE);
+      }
+      return updated;
+    });
+
+    return { item };
   }
 }

@@ -1,5 +1,7 @@
 # Troubleshooting (local development)
 
+Quick fix: powershell -ExecutionPolicy Bypass -File infrastructure\ensure-db.ps1
+
 ## The API says "Database is unavailable", or Prisma cannot log in
 
 Seen on 2026-12-10, after Docker Desktop restarted: the Postgres container was running (and healthy)

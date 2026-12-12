@@ -77,6 +77,9 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] A dish cannot be ordered until its allergen information is confirmed (the order API enforces it). Decide whether the public menu should also dim or hide unconfirmed dishes.
 - [ ] The allergen list and labels are written twice: in the API (common/allergens.ts) and, soon, in the website. Move them into one shared package when the mobile app starts.
 - [ ] Existing dishes all start as "not confirmed". Restaurants must tick through their menu once.
+- [ ] Editing a dish's name or description does not clear its allergen confirmation. A change to the ingredients should prompt the restaurant to re-confirm. Consider clearing the confirmation when the description changes, or a periodic "please re-confirm your allergens" reminder.
+- [ ] Allergen audit entries log the codes on purpose (legal weight). This is the one exception to the "field names only" audit rule, and it should be noted in the privacy and audit policy.
+- [ ] Setting allergens one dish at a time is slow for a big menu. Consider a "confirm several dishes" screen on the website (not a blanket "none for everything" button, which would be unsafe).
 
 ## Security and accounts
 

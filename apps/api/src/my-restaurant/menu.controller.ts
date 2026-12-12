@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -16,6 +17,7 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import { SessionAuthGuard } from '../auth/session-auth.guard.js';
 import type { AuthenticatedUser } from '../auth/sessions.service.js';
 import { CategoryDto, CreateItemDto, UpdateItemDto } from './menu.dto.js';
+import { SetAllergensDto } from './allergens.dto.js';
 import { MenuService } from './menu.service.js';
 
 // At most 120 menu changes per hour from one IP address.
@@ -93,5 +95,16 @@ export class MenuController {
     @Req() req: Request,
   ) {
     return this.menu.deleteItem(user, id, req.ip);
+  }
+
+  @Throttle(WRITE_LIMIT)
+  @Put('items/:id/allergens')
+  setAllergens(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: SetAllergensDto,
+    @Req() req: Request,
+  ) {
+    return this.menu.setItemAllergens(user, id, dto.allergens, req.ip);
   }
 }

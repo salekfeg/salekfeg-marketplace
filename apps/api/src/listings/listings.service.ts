@@ -1,10 +1,27 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ListingStatus, MenuItemAvailability } from '../generated/prisma/client.js';
 import { cleanPlaceName } from '../common/place-names.js';
+import { allergenStatus } from '../common/allergens.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ListChefsQuery, ListRestaurantsQuery } from './listing-queries.dto.js';
 
 const DEFAULT_PAGE_SIZE = 12;
+
+// Replaces each dish's raw allergen columns with the status we may show customers:
+// unconfirmed, none of the 14, or the list it contains. The raw columns are never sent.
+function withAllergenStatus<
+  Category extends {
+    items: Array<{ allergens: string[]; allergensConfirmedAt: Date | null }>;
+  },
+>(category: Category) {
+  return {
+    ...category,
+    items: category.items.map(({ allergens, allergensConfirmedAt, ...rest }) => ({
+      ...rest,
+      allergenStatus: allergenStatus(allergens, allergensConfirmedAt),
+    })),
+  };
+}
 
 export const NOT_FOUND_MESSAGE = 'Not found';
 
@@ -96,6 +113,8 @@ export class ListingsService {
                 description: true,
                 priceInPence: true,
                 availability: true,
+                allergens: true,
+                allergensConfirmedAt: true,
                 imageUrl: true,
               },
             },
@@ -111,7 +130,7 @@ export class ListingsService {
     // A category with no visible dishes is left out, so empty categories never leak through the API.
     return {
       ...restaurant,
-      categories: restaurant.categories.filter(
+      categories: restaurant.categories.map(withAllergenStatus).filter(
         (category) => category.items.length > 0,
       ),
     };
