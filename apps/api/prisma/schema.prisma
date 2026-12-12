@@ -200,18 +200,19 @@ model MenuCategory {
 
 // One dish. The price is a whole number of pence, so 850 means 8.50 pounds.
 model MenuItem {
-  id           String               @id @default(uuid())
-  restaurantId String
-  categoryId   String
-  name         String
-  description  String?
-  priceInPence Int
-  availability MenuItemAvailability @default(AVAILABLE)
-  allergens    String[]             @default([]) // allergen codes, edited by the restaurant
-  imageUrl     String?
-  sortOrder    Int                  @default(0)
-  createdAt    DateTime             @default(now())
-  updatedAt    DateTime             @updatedAt
+  id                   String               @id @default(uuid())
+  restaurantId         String
+  categoryId           String
+  name                 String
+  description          String?
+  priceInPence         Int
+  availability         MenuItemAvailability @default(AVAILABLE)
+  allergens            String[]             @default([]) // allergen codes, edited by the restaurant
+  allergensConfirmedAt DateTime? // when the restaurant confirmed this dish's allergen information. Empty means not yet confirmed.
+  imageUrl             String?
+  sortOrder            Int                  @default(0)
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
 
   restaurant Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   // A category that still has dishes in it cannot be deleted.
@@ -350,14 +351,15 @@ model Order {
 // One dish in an order. The name, price and allergens are COPIED, so deleting or editing the dish
 // later never changes an old order. The link to the dish is optional for the same reason.
 model OrderItem {
-  id               String   @id @default(uuid())
-  orderId          String
-  menuItemId       String?
-  name             String
-  unitPriceInPence Int
-  quantity         Int
-  lineTotalInPence Int
-  allergens        String[] @default([])
+  id                String   @id @default(uuid())
+  orderId           String
+  menuItemId        String?
+  name              String
+  unitPriceInPence  Int
+  quantity          Int
+  lineTotalInPence  Int
+  allergens         String[] @default([])
+  allergensProvided Boolean  @default(false) // a copy: was the dish's allergen information confirmed when it was ordered?
 
   order    Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
   menuItem MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)

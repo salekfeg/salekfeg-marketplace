@@ -74,6 +74,9 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Replacing the opening hours does not check for two browser tabs saving at once. The last save wins. Harmless for now.
 - [ ] The rate limit on ordering and opening-hours changes (120 an hour) has no automated test, like the menu limits.
 - [ ] Opening hours and ordering settings are for approved restaurants only. A restaurant therefore cannot prepare hours before approval. Revisit if owners ask.
+- [ ] A dish cannot be ordered until its allergen information is confirmed (the order API enforces it). Decide whether the public menu should also dim or hide unconfirmed dishes.
+- [ ] The allergen list and labels are written twice: in the API (common/allergens.ts) and, soon, in the website. Move them into one shared package when the mobile app starts.
+- [ ] Existing dishes all start as "not confirmed". Restaurants must tick through their menu once.
 
 ## Security and accounts
 
@@ -149,6 +152,8 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Terms and conditions and Privacy policy: the pages are outlines only. A qualified UK legal professional must write or review them (UK GDPR, consumer rights, marketplace terms) before launch.
 - [ ] Home chef food safety: UK rules for cooking at someone's home (registering with the local council, food hygiene training, insurance) need confirming with a qualified adviser. The application starts with a declaration checkbox only. Decide whether chefs should upload evidence, and what the Terms say.
 - [ ] Identity checks involve biometric data: complete a data protection impact assessment, settle the lawful basis and explicit consent, agree the provider contract (controller or processor, retention, no model training on our users' data), update Terms and Privacy, and ask whether ICO registration applies. Take UK professional advice.
+- [ ] Allergens (UK food law): the allergen list in common/allergens.ts must be checked against the Food Standards Agency's own list and kept up to date. Food sold online must show allergen information before the purchase is completed and again when the food is delivered, so checkout, the order confirmation, the customer's order page and the restaurant's order slip must all show it. A blanket "may contain any allergen" notice is not allowed. A Trading Standards or environmental health officer at the local council can confirm the exact obligations.
+- [ ] Restaurants must register as a food business with their local council. Ask applicants to confirm this at application (and decide what home visit chefs need), with professional advice.
 
 ## Code tidy-up
 
