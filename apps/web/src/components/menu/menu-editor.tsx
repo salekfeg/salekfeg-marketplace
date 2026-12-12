@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { AllergenBanner } from "@/components/menu/allergen-banner";
+import { DishAllergens } from "@/components/menu/dish-allergens";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { formatPence } from "@/lib/format";
@@ -14,6 +16,7 @@ import {
   deleteItem,
   fetchMyMenu,
   renameCategory,
+  setItemAllergens,
   updateItem,
   type Availability,
   type MenuCategory,
@@ -406,6 +409,8 @@ export function MenuEditor() {
         are never shown to customers.
       </p>
 
+      <AllergenBanner categories={categories} />
+
       {notice ? (
         <p
           role="status"
@@ -580,6 +585,15 @@ export function MenuEditor() {
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
                             <p className="font-semibold">{item.name}</p>
+                            <DishAllergens
+                              item={item}
+                              busy={busy}
+                              onSave={(codes) =>
+                                run(async () => {
+                                  await setItemAllergens(item.id, codes);
+                                }, `Saved allergens for ${item.name}.`)
+                              }
+                            />
                             {item.description ? (
                               <p className="mt-1 text-sm text-muted-foreground">
                                 {item.description}

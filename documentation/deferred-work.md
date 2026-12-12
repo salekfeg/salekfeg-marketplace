@@ -149,6 +149,8 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] The gallery viewer has no swipe gestures, no pinch zoom and does not preload the next photo. Add if visitors ask.
 - [ ] Gallery thumbnails are square crops chosen by Cloudinary ("g_auto"). Consider showing photos uncropped, for dishes with unusual shapes.
 - [ ] Gallery photos have no captions or alt text of their own. Add a short caption field if chefs want it.
+- [ ] Public menu allergen display, the checkout allergen panel, the order confirmation and the restaurant order slip are still to build (Task 158 onwards). Food sold online must show allergen information before the purchase is completed and again at delivery.
+- [ ] The menu editor confirms allergens one dish at a time, with no "copy these allergens to another dish" shortcut. Add one if owners find it slow (never a blanket "none for everything" button).
 
 ## Legal
 
@@ -157,6 +159,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Identity checks involve biometric data: complete a data protection impact assessment, settle the lawful basis and explicit consent, agree the provider contract (controller or processor, retention, no model training on our users' data), update Terms and Privacy, and ask whether ICO registration applies. Take UK professional advice.
 - [ ] Allergens (UK food law): the allergen list in common/allergens.ts must be checked against the Food Standards Agency's own list and kept up to date. Food sold online must show allergen information before the purchase is completed and again when the food is delivered, so checkout, the order confirmation, the customer's order page and the restaurant's order slip must all show it. A blanket "may contain any allergen" notice is not allowed. A Trading Standards or environmental health officer at the local council can confirm the exact obligations.
 - [ ] Restaurants must register as a food business with their local council. Ask applicants to confirm this at application (and decide what home visit chefs need), with professional advice.
+- [x] The allergen list in common/allergens.ts (and lib/allergens.ts on the website) was checked against the Food Standards Agency's list by the owner on 2026-12-12. Re-check whenever the law or the FSA's list changes.
 
 ## Code tidy-up
 

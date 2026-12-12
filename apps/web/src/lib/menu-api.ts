@@ -3,6 +3,7 @@ import { apiRequest } from "@/lib/api";
 export type Availability = "AVAILABLE" | "SOLD_OUT" | "UNAVAILABLE";
 
 // What the API sends an owner about their own menu. It never includes the restaurant id.
+// "allergensConfirmedAt" is empty until the restaurant has confirmed the dish's allergen information.
 export type MenuItem = {
   id: string;
   categoryId: string;
@@ -10,6 +11,8 @@ export type MenuItem = {
   description: string | null;
   priceInPence: number;
   availability: Availability;
+  allergens: string[];
+  allergensConfirmedAt: string | null;
 };
 
 export type MenuCategory = {
@@ -80,5 +83,13 @@ export function deleteItem(id: string) {
   return apiRequest<{ message: string }>(
     `${BASE}/items/${encodeURIComponent(id)}`,
     { method: "DELETE" },
+  );
+}
+
+// Sets a dish's allergens and marks it confirmed. An empty list means "none of the 14 allergens".
+export function setItemAllergens(id: string, allergens: string[]) {
+  return apiRequest<{ item: MenuItem }>(
+    `${BASE}/items/${encodeURIComponent(id)}/allergens`,
+    { method: "PUT", body: { allergens } },
   );
 }
