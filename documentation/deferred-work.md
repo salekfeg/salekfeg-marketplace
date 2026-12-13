@@ -85,6 +85,11 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Order estimates: the estimated ready time is counted from when the order is placed, not from when the restaurant accepts it, and delivery travel time is not included. Revisit after real orders.
 - [ ] Customer messages for refused orders are written in order-builder.ts. They may need review for tone, and translation later.
 - [ ] Allergen labels are long for some allergens (for example tree nuts, with examples). Consider short labels on dish lines and keep the long ones in the editor and the checkout detail.
+- [ ] There is no maximum for a whole order. A dish can cost up to 10,000 pounds and a cart holds up to 600 items, so a single order could be absurdly large. Add a maximum order total (suggested: 500 pounds) in the order rules, and tell the customer clearly when they go over it.
+- [ ] The payment simulator keeps payments in memory, so a restart forgets them (and a refund of a payment made before the restart reports "not found"). Fine for development. A real provider keeps its own records.
+- [ ] Real payments (before launch): research and choose a provider with the owner, build its adapter behind the same PaymentProvider interface, collect card details in the provider's own fields (never on our server), handle webhooks (payment confirmed or failed after a delay), partial refunds, disputes, and payouts to restaurants. The simulator must stay impossible to run in production (chooseProvider).
+- [ ] An order's payment can succeed at the provider while our database save fails (or the other way round). The order service must handle this, and a clean-up job should find payments with no order. This is designed in Task 161.
+- [ ] The customer's phone comes from their account. Customers without one cannot order. The website must show them where to add it, and the account page needs a way to edit the phone number (it may not exist yet).
 
 ## Security and accounts
 
