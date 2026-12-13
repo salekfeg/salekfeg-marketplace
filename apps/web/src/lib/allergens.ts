@@ -77,3 +77,32 @@ export function countUnconfirmed(
   }
   return count;
 }
+
+
+// The words customers read about a dish's allergens, in one place, so the menu, the checkout and the
+// order confirmation always say the same thing. Anything we do not recognise is treated as "not
+// provided", never as "none".
+export type PublicAllergenStatus =
+  | { state: "UNCONFIRMED" }
+  | { state: "NONE" }
+  | { state: "CONTAINS"; labels: string[] };
+
+export const UNCONFIRMED_TEXT =
+  "Allergen information not provided. Ask the restaurant before ordering.";
+
+export function describeAllergenStatus(
+  status: PublicAllergenStatus | null | undefined,
+): { tone: "warning" | "plain"; text: string } {
+  if (status?.state === "NONE") {
+    return { tone: "plain", text: "None of the 14 allergens" };
+  }
+  if (status?.state === "CONTAINS" && Array.isArray(status.labels)) {
+    const labels = status.labels.filter(
+      (label) => typeof label === "string" && label.trim() !== "",
+    );
+    if (labels.length > 0) {
+      return { tone: "plain", text: `Contains: ${labels.join(", ")}` };
+    }
+  }
+  return { tone: "warning", text: UNCONFIRMED_TEXT };
+}

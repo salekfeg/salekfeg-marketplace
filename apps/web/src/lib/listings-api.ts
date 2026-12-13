@@ -20,12 +20,20 @@ export type RestaurantSummary = {
   imageUrl: string | null;
 };
 
+// What the API says about a dish's allergens. "UNCONFIRMED" means the restaurant has not told us.
+// That is NOT the same as "NONE".
+export type AllergenStatus =
+  | { state: "UNCONFIRMED" }
+  | { state: "NONE" }
+  | { state: "CONTAINS"; codes: string[]; labels: string[] };
+
 export type MenuItem = {
   id: string;
   name: string;
   description: string | null;
   priceInPence: number;
   availability: "AVAILABLE" | "SOLD_OUT";
+  allergenStatus: AllergenStatus;
   imageUrl: string | null;
 };
 

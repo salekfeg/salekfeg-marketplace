@@ -151,6 +151,9 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Gallery photos have no captions or alt text of their own. Add a short caption field if chefs want it.
 - [ ] Public menu allergen display, the checkout allergen panel, the order confirmation and the restaurant order slip are still to build (Task 158 onwards). Food sold online must show allergen information before the purchase is completed and again at delivery.
 - [ ] The menu editor confirms allergens one dish at a time, with no "copy these allergens to another dish" shortcut. Add one if owners find it slow (never a blanket "none for everything" button).
+- [ ] The public menu has no allergen filter ("hide dishes containing peanuts"). A filter must only ever hide dishes whose allergens are confirmed, and must never imply a dish is safe. Consider it carefully, because a wrong "safe" is dangerous.
+- [ ] Allergen information on the public page must never be stale. The page fetches fresh data on every visit (checked in the Task 158 production test). If caching is ever added to restaurant pages, allergens must be excluded or refreshed immediately.
+- [ ] The "Online ordering is not available yet" line on the restaurant page is removed when ordering goes live.
 
 ## Legal
 

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { DemoBadge } from "@/components/listings/demo-badge";
 import { ListingImage } from "@/components/listings/listing-image";
+import { DishAllergenInfo } from "@/components/restaurant/dish-allergen-info";
 import { ApiError } from "@/lib/api";
 import { formatPence } from "@/lib/format";
 import { fetchRestaurant, type RestaurantDetail } from "@/lib/listings-api";
@@ -102,6 +103,11 @@ export async function RestaurantView({ slug }: { slug: string }) {
         <p className="mt-1 text-sm text-muted-foreground">
           Online ordering is not available yet.
         </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          The restaurant provides the allergen information for each dish. If you
+          have an allergy or intolerance, check every dish and contact the
+          restaurant before you order.
+        </p>
 
         {menu.length === 0 ? (
           <p className="mt-6 rounded-2xl border border-border bg-card p-6 text-muted-foreground">
@@ -125,6 +131,7 @@ export async function RestaurantView({ slug }: { slug: string }) {
                             {item.description}
                           </p>
                         ) : null}
+                        <DishAllergenInfo status={item.allergenStatus} />
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="font-semibold">
