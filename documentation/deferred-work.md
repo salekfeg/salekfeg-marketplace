@@ -80,6 +80,11 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Editing a dish's name or description does not clear its allergen confirmation. A change to the ingredients should prompt the restaurant to re-confirm. Consider clearing the confirmation when the description changes, or a periodic "please re-confirm your allergens" reminder.
 - [ ] Allergen audit entries log the codes on purpose (legal weight). This is the one exception to the "field names only" audit rule, and it should be noted in the privacy and audit policy.
 - [ ] Setting allergens one dish at a time is slow for a big menu. Consider a "confirm several dishes" screen on the website (not a blanket "none for everything" button, which would be unsafe).
+- [ ] The application form accepts any postcode and address (a test restaurant was saved with a Nigerian address and the postcode 23234). Validate UK postcodes on the restaurant application, using the same parser as delivery (orders/uk-postcode.ts).
+- [ ] UK postcodes are checked for format only (uk-postcode.ts), not for existence. The special postcode GIR 0AA is not accepted. Check whether Channel Islands and Isle of Man postcodes (JE, GY, IM) should be accepted for delivery.
+- [ ] Order estimates: the estimated ready time is counted from when the order is placed, not from when the restaurant accepts it, and delivery travel time is not included. Revisit after real orders.
+- [ ] Customer messages for refused orders are written in order-builder.ts. They may need review for tone, and translation later.
+- [ ] Allergen labels are long for some allergens (for example tree nuts, with examples). Consider short labels on dish lines and keep the long ones in the editor and the checkout detail.
 
 ## Security and accounts
 
