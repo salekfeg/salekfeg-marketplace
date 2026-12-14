@@ -21,6 +21,10 @@ import { parseUkPostcode } from './uk-postcode.js';
 // An order nobody accepts within this many minutes is cancelled and refunded.
 export const ORDER_RESPONSE_MINUTES = 10;
 
+// The most a single order may cost, fees included: 500 pounds. Anything above it is refused with a
+// clear message, so a typing mistake or a stolen account cannot create an absurd order.
+export const MAX_ORDER_TOTAL_IN_PENCE = 50_000;
+
 export interface BuilderRestaurant {
   status: string;
   ordersPaused: boolean;
@@ -98,6 +102,7 @@ export type BuildFailureCode =
   | 'DISH_SOLD_OUT'
   | 'ALLERGENS_NOT_CONFIRMED'
   | 'BELOW_MINIMUM'
+  | 'ORDER_TOO_LARGE'
   | 'INVALID_PRICE';
 
 export type BuildResult =
@@ -258,7 +263,15 @@ export function buildOrder(input: BuildOrderInput): BuildResult {
         minimumInPence: minimum,
       });
     }
+ 
     return fail(priced.reason, 'We could not price this order. Please refresh the menu and try again.');
+  }
+
+  if (priced.totals.totalInPence > MAX_ORDER_TOTAL_IN_PENCE) {
+    return fail(
+      'ORDER_TOO_LARGE',
+      `The maximum order is ${poundsText(MAX_ORDER_TOTAL_IN_PENCE)}. Please remove something from your cart.`,
+    );
   }
 
   return {

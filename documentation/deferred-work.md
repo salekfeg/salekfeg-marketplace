@@ -90,6 +90,8 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Real payments (before launch): research and choose a provider with the owner, build its adapter behind the same PaymentProvider interface, collect card details in the provider's own fields (never on our server), handle webhooks (payment confirmed or failed after a delay), partial refunds, disputes, and payouts to restaurants. The simulator must stay impossible to run in production (chooseProvider).
 - [ ] An order's payment can succeed at the provider while our database save fails (or the other way round). The order service must handle this, and a clean-up job should find payments with no order. This is designed in Task 161.
 - [ ] The customer's phone comes from their account. Customers without one cannot order. The website must show them where to add it, and the account page needs a way to edit the phone number (it may not exist yet).
+- [ ] The maximum order total (500 pounds, fees included) lives in order-builder.ts as MAX_ORDER_TOTAL_IN_PENCE. The website must show the same limit in the cart so customers are not surprised at checkout.
+- [ ] The simulator warns in the log every time the API starts. Before launch, set PAYMENT_PROVIDER to a real provider and confirm the log no longer mentions the simulator.
 
 ## Security and accounts
 
@@ -182,6 +184,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] Prisma 8 is in release-candidate stage and pnpm has a newer version. We stay on the pinned versions until a stable upgrade is planned.
 - [ ] The two Cloudinary check scripts each contain their own copy of the test PNG builder. Move it into one shared file.
 - [ ] A script that finds and deletes Cloudinary files under chefs/ and restaurants/ that no database row points to. Test clean-ups keep leaving orphan files when a profile is deleted with photos still attached.
+- [ ] Any unit test that imports a class using @Type (class-transformer) needs `import 'reflect-metadata';` as its FIRST line, or it fails with "Reflect.getMetadata is not a function". The real app and the end-to-end tests load it automatically. Consider a vitest setup file that loads it for every test.
 
 ## Phase 11 deployment checklist
 
