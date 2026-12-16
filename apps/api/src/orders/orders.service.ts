@@ -1,0 +1,390 @@
+import {
+  HttpException,
+  Injectable,
+  Inject,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { AuditService } from '../audit/audit.service.js';
+import type { AuthenticatedUser } from '../auth/sessions.service.js';
+import { OrderStatus, PaymentStatus } from '../generated/prisma/client.js';
+import {
+  PAYMENT_PROVIDER,
+  type PaymentProvider,
+} from '../payments/payment-provider.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import {
+  buildOrder,
+  orderDeadlines,
+  type BuiltOrder,
+} from './order-builder.js';
+import { orderContactFrom } from './order-contact.js';
+import {
+  statusForBuildFailure,
+  statusForChargeFailure,
+} from './order-errors.js';
+import { isOrderReference, newOrderReference } from './order-reference.js';
+import { customerOrderSelect, toOrderView } from './order-view.js';
+import type { PlaceOrderDto } from './place-order.dto.js';
+
+export const PAYMENTS_UNAVAILABLE_MESSAGE =
+  'Payments are not available right now. Please try again later.';
+export const PAYMENT_UNCONFIRMED_MESSAGE =
+  'We could not confirm your payment. Please check your orders before trying again.';
+export const ORDER_NOT_SAVED_MESSAGE =
+  'We could not complete your order. Your payment has been refunded.';
+export const ORDER_NOT_REFUNDED_MESSAGE =
+  'We could not complete your order. Please do not try again. Contact support about your payment.';
+export const ORDER_NOT_FOUND_MESSAGE = 'Order not found.';
+
+const REFERENCE_ATTEMPTS = 5;
+const LIST_LIMIT = 50;
+
+const refusal = (status: number, code: string, message: string) =>
+  new HttpException({ error: code, message }, status);
+
+// Prisma reports a duplicate value in a unique column with the code P2002.
+const isDuplicate = (error: unknown) =>
+  typeof error === 'object' &&
+  error !== null &&
+  (error as { code?: unknown }).code === 'P2002';
+
+interface SavedOrder {
+  id: string;
+  reference: string;
+}
+
+@Injectable()
+export class OrdersService {
+  private readonly logger = new Logger('Orders');
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    @Inject(PAYMENT_PROVIDER) private readonly payments: PaymentProvider | null,
+  ) {}
+
+  async place(user: AuthenticatedUser, dto: PlaceOrderDto, ipAddress?: string) {
+    // Nothing is saved when no payment provider may be used.
+    const payments = this.payments;
+    if (!payments) {
+      throw refusal(503, 'PAYMENTS_UNAVAILABLE', PAYMENTS_UNAVAILABLE_MESSAGE);
+    }
+
+    const account = await this.prisma.user.findUnique({
+      where: { id: user.id },
+      select: { firstName: true, lastName: true, phone: true },
+    });
+    const contact = orderContactFrom(
+      account ?? { firstName: '', lastName: '', phone: null },
+    );
+    if (!contact.ok) {
+      throw refusal(409, 'PHONE_REQUIRED', contact.message);
+    }
+
+    const restaurant = await this.prisma.restaurant.findUnique({
+      where: { id: dto.restaurantId },
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        ordersPaused: true,
+        acceptsCollection: true,
+        acceptsDelivery: true,
+        deliveryFeeInPence: true,
+        minimumOrderInPence: true,
+        deliveryPostcodeAreas: true,
+        prepTimeMinutes: true,
+      },
+    });
+    if (!restaurant) {
+      throw refusal(
+        404,
+        'RESTAURANT_UNAVAILABLE',
+        'This restaurant is not taking orders.',
+      );
+    }
+
+    const [openingPeriods, dishes, settings] = await Promise.all([
+      this.prisma.restaurantOpeningHours.findMany({
+        where: { restaurantId: restaurant.id },
+      }),
+      // Only this restaurant's dishes, so another restaurant's dish looks like a missing one.
+      this.prisma.menuItem.findMany({
+        where: {
+          restaurantId: restaurant.id,
+          id: { in: dto.lines.map((line) => line.dishId) },
+        },
+      }),
+      this.prisma.platformSettings.findUnique({ where: { id: 'default' } }),
+    ]);
+
+    const now = new Date();
+    const built = buildOrder({
+      restaurant,
+      openingPeriods,
+      dishes,
+      platform: {
+        commissionBasisPoints: settings?.commissionBasisPoints ?? 0,
+        serviceFeeInPence: settings?.serviceFeeInPence ?? 0,
+      },
+      request: {
+        fulfilment: dto.fulfilment,
+        lines: dto.lines,
+        deliveryPostcode: dto.deliveryPostcode,
+      },
+      now,
+    });
+    if (!built.ok) {
+      throw refusal(
+        statusForBuildFailure(built.code),
+        built.code,
+        built.message,
+      );
+    }
+
+    // Saved BEFORE charging, so there is never a payment without an order to find it by.
+    const saved = await this.savePending(
+      user.id,
+      dto,
+      built.order,
+      { id: restaurant.id, name: restaurant.name },
+      { name: contact.name, phone: contact.phone },
+      payments.name,
+    );
+    const amountInPence = built.order.totals.totalInPence;
+
+    let charge;
+    try {
+      charge = await payments.charge({
+        amountInPence,
+        orderReference: saved.reference,
+        paymentToken: dto.paymentToken,
+      });
+    } catch (error) {
+      // We do not know whether money moved, so the order stays PENDING_PAYMENT to be checked.
+      this.logger.error(
+        `Payment outcome unknown for order ${saved.reference}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw refusal(503, 'PAYMENT_UNCONFIRMED', PAYMENT_UNCONFIRMED_MESSAGE);
+    }
+
+    if (!charge.ok) {
+      await this.markFailed(user.id, saved, charge.reason, ipAddress);
+      throw refusal(
+        statusForChargeFailure(charge.reason),
+        charge.reason,
+        charge.message,
+      );
+    }
+
+    try {
+      await this.markPlaced(
+        user.id,
+        saved,
+        charge.paymentReference,
+        built.order.prepTimeMinutes,
+        amountInPence,
+        ipAddress,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Order ${saved.reference} was paid (${charge.paymentReference}) but could not be saved`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      await this.undoPayment(
+        payments,
+        saved,
+        charge.paymentReference,
+        amountInPence,
+      );
+    }
+
+    return this.findOne(user, saved.reference);
+  }
+
+  // Only the logged-in customer's own orders, newest first.
+  async list(user: AuthenticatedUser) {
+    const rows = await this.prisma.order.findMany({
+      where: { customerId: user.id },
+      orderBy: { createdAt: 'desc' },
+      take: LIST_LIMIT,
+      select: customerOrderSelect,
+    });
+    return rows.map(toOrderView);
+  }
+
+  // Someone else's order looks exactly like a missing one.
+  async findOne(user: AuthenticatedUser, reference: string) {
+    const row = isOrderReference(reference)
+      ? await this.prisma.order.findFirst({
+          where: { reference, customerId: user.id },
+          select: customerOrderSelect,
+        })
+      : null;
+    if (!row) throw new NotFoundException(ORDER_NOT_FOUND_MESSAGE);
+    return toOrderView(row);
+  }
+
+  private async savePending(
+    customerId: string,
+    dto: PlaceOrderDto,
+    order: BuiltOrder,
+    restaurant: { id: string; name: string },
+    contact: { name: string; phone: string },
+    paymentProvider: string,
+  ): Promise<SavedOrder> {
+    const delivery = order.fulfilment === 'DELIVERY';
+
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.prisma.order.create({
+          data: {
+            reference: newOrderReference(),
+            customerId,
+            restaurantId: restaurant.id,
+            restaurantName: restaurant.name,
+            status: OrderStatus.PENDING_PAYMENT,
+            paymentStatus: PaymentStatus.PENDING,
+            paymentProvider,
+            fulfilment: order.fulfilment,
+            customerName: contact.name,
+            customerPhone: contact.phone,
+            deliveryAddressLine: delivery ? dto.deliveryAddressLine : null,
+            deliveryCity: delivery ? (dto.deliveryCity ?? null) : null,
+            deliveryPostcode: order.deliveryPostcode,
+            note: dto.note ?? null,
+            subtotalInPence: order.totals.subtotalInPence,
+            deliveryFeeInPence: order.totals.deliveryFeeInPence,
+            serviceFeeInPence: order.totals.serviceFeeInPence,
+            totalInPence: order.totals.totalInPence,
+            commissionBasisPoints: order.commissionBasisPoints,
+            commissionInPence: order.totals.commissionInPence,
+            items: { create: order.lines },
+          },
+          select: { id: true, reference: true },
+        });
+      } catch (error) {
+        if (!isDuplicate(error) || attempt >= REFERENCE_ATTEMPTS) throw error;
+      }
+    }
+  }
+
+  private async markPlaced(
+    actorId: string,
+    saved: SavedOrder,
+    paymentReference: string,
+    prepTimeMinutes: number,
+    totalInPence: number,
+    ipAddress?: string,
+  ) {
+    const placedAt = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.order.updateMany({
+        where: { id: saved.id, status: OrderStatus.PENDING_PAYMENT },
+        data: {
+          status: OrderStatus.PLACED,
+          paymentStatus: PaymentStatus.PAID,
+          paymentReference,
+          placedAt,
+          ...orderDeadlines(placedAt, prepTimeMinutes),
+        },
+      });
+      if (count !== 1)
+        throw new Error('The order changed while it was being paid for.');
+      await this.audit.record(
+        {
+          actorId,
+          action: 'order.placed',
+          targetType: 'order',
+          targetId: saved.id,
+          metadata: { reference: saved.reference, totalInPence },
+          ipAddress,
+        },
+        tx,
+      );
+    });
+  }
+
+  private async markFailed(
+    actorId: string,
+    saved: SavedOrder,
+    reason: string,
+    ipAddress?: string,
+  ) {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.order.updateMany({
+          where: { id: saved.id, status: OrderStatus.PENDING_PAYMENT },
+          data: {
+            status: OrderStatus.CANCELLED,
+            paymentStatus: PaymentStatus.FAILED,
+          },
+        });
+        await this.audit.record(
+          {
+            actorId,
+            action: 'order.payment_failed',
+            targetType: 'order',
+            targetId: saved.id,
+            metadata: { reference: saved.reference, reason },
+            ipAddress,
+          },
+          tx,
+        );
+      });
+    } catch (error) {
+      // The customer still needs to hear why the payment failed.
+      this.logger.error(
+        `Could not mark order ${saved.reference} as payment failed`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
+  }
+
+  // The money was taken but the order could not be saved: give it back. Always throws.
+  private async undoPayment(
+    payments: PaymentProvider,
+    saved: SavedOrder,
+    paymentReference: string,
+    amountInPence: number,
+  ): Promise<never> {
+    let refunded = false;
+    try {
+      refunded = (await payments.refund({ paymentReference, amountInPence }))
+        .ok;
+    } catch {
+      refunded = false;
+    }
+
+    try {
+      // PLACED is included in case the first save did reach the database before the error.
+      await this.prisma.order.updateMany({
+        where: {
+          id: saved.id,
+          status: { in: [OrderStatus.PENDING_PAYMENT, OrderStatus.PLACED] },
+        },
+        data: refunded
+          ? {
+              status: OrderStatus.CANCELLED,
+              paymentStatus: PaymentStatus.REFUNDED,
+              paymentReference,
+            }
+          : { paymentReference },
+      });
+    } catch {
+      this.logger.error(
+        `Could not record the outcome for order ${saved.reference}`,
+      );
+    }
+
+    if (!refunded) {
+      this.logger.error(
+        `REFUND FAILED for order ${saved.reference}, payment ${paymentReference}. Refund it by hand.`,
+      );
+      throw refusal(500, 'ORDER_NOT_REFUNDED', ORDER_NOT_REFUNDED_MESSAGE);
+    }
+    throw refusal(500, 'ORDER_NOT_SAVED', ORDER_NOT_SAVED_MESSAGE);
+  }
+}

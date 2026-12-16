@@ -1,0 +1,48 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import { SessionAuthGuard } from '../auth/session-auth.guard.js';
+import type { AuthenticatedUser } from '../auth/sessions.service.js';
+import { OrdersService } from './orders.service.js';
+import { PlaceOrderDto } from './place-order.dto.js';
+
+// At most 30 order attempts per hour from one IP address.
+const PLACE_LIMIT = { default: { limit: 30, ttl: 60 * 60 * 1000 } };
+
+@Controller('orders')
+@UseGuards(SessionAuthGuard)
+export class OrdersController {
+  constructor(private readonly orders: OrdersService) {}
+
+  @Throttle(PLACE_LIMIT)
+  @Post()
+  place(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: PlaceOrderDto,
+    @Req() req: Request,
+  ) {
+    return this.orders.place(user, dto, req.ip);
+  }
+
+  @Get()
+  list(@CurrentUser() user: AuthenticatedUser) {
+    return this.orders.list(user);
+  }
+
+  @Get(':reference')
+  findOne(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('reference') reference: string,
+  ) {
+    return this.orders.findOne(user, reference);
+  }
+}

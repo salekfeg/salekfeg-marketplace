@@ -11,6 +11,7 @@ import { ImagesModule } from './images/images.module.js';
 import { ListingsModule } from './listings/listings.module.js';
 import { MyChefModule } from './my-chef/my-chef.module.js';
 import { MyRestaurantModule } from './my-restaurant/my-restaurant.module.js';
+import { OrdersModule } from './orders/orders.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
@@ -27,6 +28,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     AdminRestaurantsModule,
     AdminChefsModule,
     ImagesModule,
+    OrdersModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
