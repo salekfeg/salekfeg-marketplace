@@ -309,6 +309,7 @@ model Order {
   id                    String          @id @default(uuid())
   reference             String          @unique // what people see and quote, for example "SF-7K3M9QXA"
   customerId            String
+  checkoutKey           String? // made by the browser for one checkout attempt, so a repeat is not charged twice
   restaurantId          String
   restaurantName        String // a copy, in case the restaurant is renamed later
   status                OrderStatus     @default(PENDING_PAYMENT)
@@ -342,6 +343,7 @@ model Order {
   restaurant Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   items      OrderItem[]
 
+  @@unique([customerId, checkoutKey])
   @@index([customerId, createdAt])
   @@index([restaurantId, status, createdAt])
   @@index([status, expiresAt])

@@ -98,6 +98,16 @@ const prismaMock = {
   platformSettings: { findUnique: async () => null },
   order: {
     create: async ({ data }: { data: Row }) => {
+      // Behaves like the database's unique index.
+      if (
+        orders.some(
+          (o) =>
+            o.customerId === data.customerId &&
+            o.checkoutKey === data.checkoutKey,
+        )
+      ) {
+        throw Object.assign(new Error('duplicate'), { code: 'P2002' });
+      }
       const row = {
         ...data,
         id: randomUUID(),
@@ -150,6 +160,7 @@ describe('Orders (e2e)', () => {
 
   const body = (extra: Row = {}) => ({
     restaurantId: RESTAURANT_ID,
+    checkoutKey: randomUUID(),
     fulfilment: 'COLLECTION',
     lines: [{ dishId: DISH_ID, quantity: 2 }],
     paymentToken: 'sim_success',
@@ -276,5 +287,36 @@ describe('Orders (e2e)', () => {
     await get(`/orders/${res.body.reference}`).expect(200);
     await get(`/orders/${res.body.reference}`, 'token-b').expect(404);
     expect((await get('/orders', 'token-b').expect(200)).body).toEqual([]);
+  });
+
+  it('answers a repeated attempt with the same order and charges once', async () => {
+    const charge = vi.spyOn(payments, 'charge');
+    const data = body();
+    const first = await post(data).expect(201);
+    const second = await post(data).expect(201);
+    expect(second.body.reference).toBe(first.body.reference);
+    expect(orders).toHaveLength(1);
+    expect(charge).toHaveBeenCalledTimes(1);
+  });
+
+  it('charges once when the same attempt arrives twice at once', async () => {
+    const charge = vi.spyOn(payments, 'charge');
+    const data = body();
+    await Promise.all([post(data), post(data)]);
+    expect(orders).toHaveLength(1);
+    expect(charge).toHaveBeenCalledTimes(1);
+  });
+
+  it('repeats a decline without charging again', async () => {
+    const charge = vi.spyOn(payments, 'charge');
+    const data = body({ paymentToken: 'sim_declined' });
+    await post(data).expect(402);
+    await post(data).expect(402);
+    expect(charge).toHaveBeenCalledTimes(1);
+  });
+
+  it('requires a checkout key', async () => {
+    await post(body({ checkoutKey: undefined })).expect(400);
+    expect(orders).toHaveLength(0);
   });
 });

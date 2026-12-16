@@ -35,6 +35,11 @@ export const ORDER_NOT_SAVED_MESSAGE =
   'We could not complete your order. Your payment has been refunded.';
 export const ORDER_NOT_REFUNDED_MESSAGE =
   'We could not complete your order. Please do not try again. Contact support about your payment.';
+export const ORDER_IN_PROGRESS_MESSAGE =
+  'This order is still being processed. Please check your orders before trying again.';
+export const ORDER_ATTEMPT_DECLINED_MESSAGE = 'Your payment was declined.';
+export const ORDER_ATTEMPT_REFUNDED_MESSAGE =
+  'This order did not go through and your payment was refunded. Please start a new checkout.';
 export const ORDER_NOT_FOUND_MESSAGE = 'Order not found.';
 
 const REFERENCE_ATTEMPTS = 5;
@@ -48,6 +53,12 @@ const isDuplicate = (error: unknown) =>
   typeof error === 'object' &&
   error !== null &&
   (error as { code?: unknown }).code === 'P2002';
+
+type Attempt = {
+  reference: string;
+  paymentStatus: PaymentStatus;
+  placedAt: Date | null;
+};
 
 interface SavedOrder {
   id: string;
@@ -65,6 +76,10 @@ export class OrdersService {
   ) {}
 
   async place(user: AuthenticatedUser, dto: PlaceOrderDto, ipAddress?: string) {
+    // A repeat of an earlier attempt gets that attempt's answer, even if the restaurant has since closed.
+    const earlier = await this.findAttempt(user.id, dto.checkoutKey);
+    if (earlier) return this.repeatAnswer(user, earlier);
+
     // Nothing is saved when no payment provider may be used.
     const payments = this.payments;
     if (!payments) {
@@ -152,6 +167,8 @@ export class OrdersService {
       { name: contact.name, phone: contact.phone },
       payments.name,
     );
+    // The same attempt arrived twice at once and the other request saved first. Only it charges.
+    if ('earlier' in saved) return this.repeatAnswer(user, saved.earlier);
     const amountInPence = built.order.totals.totalInPence;
 
     let charge;
@@ -204,6 +221,25 @@ export class OrdersService {
     return this.findOne(user, saved.reference);
   }
 
+  private findAttempt(customerId: string, checkoutKey: string) {
+    return this.prisma.order.findFirst({
+      where: { customerId, checkoutKey },
+      select: { reference: true, paymentStatus: true, placedAt: true },
+    });
+  }
+
+  // What to say when a checkout attempt is sent again. It never charges.
+  private repeatAnswer(user: AuthenticatedUser, earlier: Attempt) {
+    if (earlier.placedAt) return this.findOne(user, earlier.reference);
+    if (earlier.paymentStatus === PaymentStatus.FAILED) {
+      throw refusal(402, 'DECLINED', ORDER_ATTEMPT_DECLINED_MESSAGE);
+    }
+    if (earlier.paymentStatus === PaymentStatus.REFUNDED) {
+      throw refusal(409, 'ORDER_REFUNDED', ORDER_ATTEMPT_REFUNDED_MESSAGE);
+    }
+    throw refusal(409, 'ORDER_IN_PROGRESS', ORDER_IN_PROGRESS_MESSAGE);
+  }
+
   // Only the logged-in customer's own orders, newest first.
   async list(user: AuthenticatedUser) {
     const rows = await this.prisma.order.findMany({
@@ -234,7 +270,7 @@ export class OrdersService {
     restaurant: { id: string; name: string },
     contact: { name: string; phone: string },
     paymentProvider: string,
-  ): Promise<SavedOrder> {
+  ): Promise<SavedOrder | { earlier: Attempt }> {
     const delivery = order.fulfilment === 'DELIVERY';
 
     for (let attempt = 1; ; attempt++) {
@@ -243,6 +279,7 @@ export class OrdersService {
           data: {
             reference: newOrderReference(),
             customerId,
+            checkoutKey: dto.checkoutKey,
             restaurantId: restaurant.id,
             restaurantName: restaurant.name,
             status: OrderStatus.PENDING_PAYMENT,
@@ -266,7 +303,11 @@ export class OrdersService {
           select: { id: true, reference: true },
         });
       } catch (error) {
-        if (!isDuplicate(error) || attempt >= REFERENCE_ATTEMPTS) throw error;
+        if (!isDuplicate(error)) throw error;
+        // Either this checkout key or the random reference is already taken.
+        const earlier = await this.findAttempt(customerId, dto.checkoutKey);
+        if (earlier) return { earlier };
+        if (attempt >= REFERENCE_ATTEMPTS) throw error;
       }
     }
   }

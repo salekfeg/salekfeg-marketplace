@@ -48,6 +48,10 @@ export class PlaceOrderDto {
   @IsUUID()
   restaurantId!: string;
 
+  // One new value per checkout attempt. Sending it again never makes a second order or charge.
+  @IsUUID()
+  checkoutKey!: string;
+
   @IsIn(FULFILMENTS)
   fulfilment!: (typeof FULFILMENTS)[number];
 

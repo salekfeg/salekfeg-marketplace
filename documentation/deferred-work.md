@@ -93,8 +93,10 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] The maximum order total (500 pounds, fees included) lives in order-builder.ts as MAX_ORDER_TOTAL_IN_PENCE. The website must show the same limit in the cart so customers are not surprised at checkout.
 - [ ] The simulator warns in the log every time the API starts. Before launch, set PAYMENT_PROVIDER to a real provider and confirm the log no longer mentions the simulator.
 
-- [ ] LAUNCH BLOCKER for checkout: POST /orders has no protection against a repeated submit (double click, retry after a timeout). Each request makes a new order reference, so it charges again. Needs a key sent by the browser and stored unique on the order.
+- [x] LAUNCH BLOCKER for checkout: POST /orders has no protection against a repeated submit (double click, retry after a timeout). Each request makes a new order reference, so it charges again. Needs a key sent by the browser and stored unique on the order.
 - [ ] An order whose payment outcome is unknown stays PENDING_PAYMENT. The timer task must check these.
+
+- [ ] The checkout page must make a new checkoutKey (crypto.randomUUID) when the cart changes or a payment is declined, and reuse it only when resending the same attempt.
 
 ## Security and accounts
 
