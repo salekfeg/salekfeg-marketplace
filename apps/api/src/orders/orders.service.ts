@@ -18,6 +18,10 @@ import {
   orderDeadlines,
   type BuiltOrder,
 } from './order-builder.js';
+import {
+  movableOrderSelect,
+  OrderLifecycleService,
+} from './order-lifecycle.service.js';
 import { orderContactFrom } from './order-contact.js';
 import {
   statusForBuildFailure,
@@ -40,6 +44,8 @@ export const ORDER_IN_PROGRESS_MESSAGE =
 export const ORDER_ATTEMPT_DECLINED_MESSAGE = 'Your payment was declined.';
 export const ORDER_ATTEMPT_REFUNDED_MESSAGE =
   'This order did not go through and your payment was refunded. Please start a new checkout.';
+export const CANNOT_CANCEL_MESSAGE =
+  'This order can no longer be cancelled here. Please contact support.';
 export const ORDER_NOT_FOUND_MESSAGE = 'Order not found.';
 
 const REFERENCE_ATTEMPTS = 5;
@@ -72,6 +78,7 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly lifecycle: OrderLifecycleService,
     @Inject(PAYMENT_PROVIDER) private readonly payments: PaymentProvider | null,
   ) {}
 
@@ -249,6 +256,28 @@ export class OrdersService {
       select: customerOrderSelect,
     });
     return rows.map(toOrderView);
+  }
+
+  // Only while the restaurant has not accepted it. An order still waiting for payment is left
+  // alone, because the charge may be happening at this moment.
+  async cancel(user: AuthenticatedUser, reference: string, ipAddress?: string) {
+    const order = isOrderReference(reference)
+      ? await this.prisma.order.findFirst({
+          where: { reference, customerId: user.id },
+          select: movableOrderSelect,
+        })
+      : null;
+    if (!order) throw new NotFoundException(ORDER_NOT_FOUND_MESSAGE);
+
+    const cancelled =
+      order.status === OrderStatus.PLACED &&
+      (await this.lifecycle.move(order, {
+        to: OrderStatus.CANCELLED,
+        actorId: user.id,
+        ipAddress,
+      }));
+    if (!cancelled) throw refusal(409, 'CANNOT_CANCEL', CANNOT_CANCEL_MESSAGE);
+    return this.findOne(user, reference);
   }
 
   // Someone else's order looks exactly like a missing one.

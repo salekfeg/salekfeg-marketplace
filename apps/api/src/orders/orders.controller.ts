@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   Post,
   Req,
@@ -31,6 +32,16 @@ export class OrdersController {
     @Req() req: Request,
   ) {
     return this.orders.place(user, dto, req.ip);
+  }
+
+  @Post(':reference/cancel')
+  @HttpCode(200)
+  cancel(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('reference') reference: string,
+    @Req() req: Request,
+  ) {
+    return this.orders.cancel(user, reference, req.ip);
   }
 
   @Get()

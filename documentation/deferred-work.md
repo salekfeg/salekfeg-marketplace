@@ -69,7 +69,7 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] When an admin cancels an order after the restaurant has accepted it, the rules refund it automatically. A "refund or not" decision step, and partial refunds, are for when real payments are added.
 - [ ] Customers cannot cancel after the restaurant accepts. They have to contact support, and an admin cancels. Revisit once real orders show what customers need.
 - [ ] A restaurant can close while a customer is still filling a cart, so opening hours and the Pause switch must be checked again when the order is placed, not only when the cart is shown.
-- [ ] Order status moves are not yet applied by any endpoint. They are used by the order APIs in the next tasks.
+- [x] Order status moves are not yet applied by any endpoint. They are used by the order APIs in the next tasks.
 - [ ] Delivery areas are matched by outward postcode code only (first part, like M1). "M1" covers postcodes starting M1 and not M14. The order task must take the customer's postcode, remove spaces, make it capitals and drop the last three characters to get its first part, then compare it exactly with the list. Real distance search is still on this list.
 - [ ] Replacing the opening hours does not check for two browser tabs saving at once. The last save wins. Harmless for now.
 - [ ] The rate limit on ordering and opening-hours changes (120 an hour) has no automated test, like the menu limits.
@@ -97,6 +97,9 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] An order whose payment outcome is unknown stays PENDING_PAYMENT. The timer task must check these.
 
 - [ ] The checkout page must make a new checkoutKey (crypto.randomUUID) when the cart changes or a payment is declined, and reuse it only when resending the same attempt.
+
+- [ ] The order timer runs inside the API process (every 30 seconds) and stops when the API stops. Move it to a job queue if the host sleeps idle services or runs several copies.
+- [ ] Admin order cancelling and the restaurant order pages are still to build.
 
 ## Security and accounts
 

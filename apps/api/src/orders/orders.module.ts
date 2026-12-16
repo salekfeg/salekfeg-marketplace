@@ -3,12 +3,15 @@ import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
+import { OrderLifecycleService } from './order-lifecycle.service.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersService } from './orders.service.js';
+import { RestaurantOrdersController } from './restaurant-orders.controller.js';
+import { RestaurantOrdersService } from './restaurant-orders.service.js';
 
 @Module({
   imports: [PrismaModule, AuthModule, AuditModule, PaymentsModule],
-  controllers: [OrdersController],
-  providers: [OrdersService],
+  controllers: [OrdersController, RestaurantOrdersController],
+  providers: [OrdersService, OrderLifecycleService, RestaurantOrdersService],
 })
 export class OrdersModule {}
