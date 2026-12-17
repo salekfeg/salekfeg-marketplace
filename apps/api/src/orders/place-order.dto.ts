@@ -41,6 +41,28 @@ export class OrderLineDto {
   quantity!: number;
 }
 
+// What is needed to work out a total.
+export class QuoteOrderDto {
+  @IsUUID()
+  restaurantId!: string;
+
+  @IsIn(FULFILMENTS)
+  fulfilment!: (typeof FULFILMENTS)[number];
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => OrderLineDto)
+  lines!: OrderLineDto[];
+
+  @ValidateIf((o: QuoteOrderDto) => o.fulfilment === 'DELIVERY')
+  @Transform(trimText)
+  @IsString()
+  @Length(5, 20)
+  deliveryPostcode?: string;
+}
+
 // The ONLY fields a customer may send when placing an order. A price, a total, a status, a customer
 // id or a restaurant name can never be sent: the validation pipe rejects them. The delivery
 // details are needed for delivery and ignored for collection.
@@ -86,6 +108,13 @@ export class PlaceOrderDto {
   @IsString()
   @MaxLength(300)
   note?: string | null;
+
+  // Used only when the account has no phone number.
+  @IsOptional()
+  @Transform(trimText)
+  @IsString()
+  @MaxLength(20)
+  phone?: string;
 
   // The payment provider's one-time token. Never a card number.
   @IsString()

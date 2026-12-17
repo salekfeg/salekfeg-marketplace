@@ -319,4 +319,25 @@ describe('Orders (e2e)', () => {
     await post(body({ checkoutKey: undefined })).expect(400);
     expect(orders).toHaveLength(0);
   });
+
+  it('quotes a total without saving, charging or showing commission', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/orders/quote')
+      .set('Cookie', `${SESSION_COOKIE_NAME}=token-a`)
+      .send({
+        restaurantId: RESTAURANT_ID,
+        fulfilment: 'COLLECTION',
+        lines: [{ dishId: DISH_ID, quantity: 2 }],
+      })
+      .expect(200);
+    expect(res.body.totals.totalInPence).toBe(1800);
+    expect(res.body.totals).not.toHaveProperty('commissionInPence');
+    expect(orders).toHaveLength(0);
+  });
+
+  it('uses a typed phone number only when the account has none', async () => {
+    phone = null;
+    await post(body({ phone: '07700 900999' })).expect(201);
+    expect(orders[0].customerPhone).toBe('07700 900999');
+  });
 });

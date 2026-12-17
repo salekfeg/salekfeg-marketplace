@@ -32,6 +32,16 @@ export function AccountLinks() {
   return (
     <>
       <section className="rounded-2xl border border-border bg-card p-6">
+        <h2 className="text-xl font-semibold">Your orders</h2>
+        <Link
+          href="/orders"
+          className="mt-3 inline-block font-medium text-primary-dark underline underline-offset-4"
+        >
+          See your orders
+        </Link>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card p-6">
         <h2 className="text-xl font-semibold">Your restaurant</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {isOwner

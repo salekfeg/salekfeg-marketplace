@@ -14,7 +14,7 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import { SessionAuthGuard } from '../auth/session-auth.guard.js';
 import type { AuthenticatedUser } from '../auth/sessions.service.js';
 import { OrdersService } from './orders.service.js';
-import { PlaceOrderDto } from './place-order.dto.js';
+import { PlaceOrderDto, QuoteOrderDto } from './place-order.dto.js';
 
 // At most 30 order attempts per hour from one IP address.
 const PLACE_LIMIT = { default: { limit: 30, ttl: 60 * 60 * 1000 } };
@@ -32,6 +32,12 @@ export class OrdersController {
     @Req() req: Request,
   ) {
     return this.orders.place(user, dto, req.ip);
+  }
+
+  @Post('quote')
+  @HttpCode(200)
+  quote(@Body() dto: QuoteOrderDto) {
+    return this.orders.quote(dto);
   }
 
   @Post(':reference/cancel')

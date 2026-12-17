@@ -5,6 +5,8 @@
 export class ApiError extends Error {
   readonly status: number;
   readonly messages: string[];
+  // The API's short code, such as PHONE_REQUIRED, when it sends one.
+  code?: string;
 
   constructor(status: number, messages: string[]) {
     super(messages[0] ?? "Something went wrong. Please try again.");
@@ -78,7 +80,9 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
-    throw new ApiError(response.status, messagesFromError(response.status, data));
+    const failure = new ApiError(response.status, messagesFromError(response.status, data));
+    failure.code = (data as { error?: string } | null)?.error;
+    throw failure;
   }
 
   return data as T;

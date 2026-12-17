@@ -29,7 +29,13 @@ import {
 } from './order-errors.js';
 import { isOrderReference, newOrderReference } from './order-reference.js';
 import { customerOrderSelect, toOrderView } from './order-view.js';
-import type { PlaceOrderDto } from './place-order.dto.js';
+import type { PlaceOrderDto, QuoteOrderDto } from './place-order.dto.js';
+
+// Commission is between the platform and the restaurant, so the customer never receives it.
+const toQuoteTotals = ({
+  commissionInPence: _hidden,
+  ...totals
+}: BuiltOrder['totals']) => totals;
 
 export const PAYMENTS_UNAVAILABLE_MESSAGE =
   'Payments are not available right now. Please try again later.';
@@ -97,73 +103,17 @@ export class OrdersService {
       where: { id: user.id },
       select: { firstName: true, lastName: true, phone: true },
     });
-    const contact = orderContactFrom(
-      account ?? { firstName: '', lastName: '', phone: null },
-    );
+    const contact = orderContactFrom({
+      firstName: account?.firstName ?? '',
+      lastName: account?.lastName ?? '',
+      // The typed number is used only when the account has none.
+      phone: account?.phone || dto.phone || null,
+    });
     if (!contact.ok) {
       throw refusal(409, 'PHONE_REQUIRED', contact.message);
     }
 
-    const restaurant = await this.prisma.restaurant.findUnique({
-      where: { id: dto.restaurantId },
-      select: {
-        id: true,
-        name: true,
-        status: true,
-        ordersPaused: true,
-        acceptsCollection: true,
-        acceptsDelivery: true,
-        deliveryFeeInPence: true,
-        minimumOrderInPence: true,
-        deliveryPostcodeAreas: true,
-        prepTimeMinutes: true,
-      },
-    });
-    if (!restaurant) {
-      throw refusal(
-        404,
-        'RESTAURANT_UNAVAILABLE',
-        'This restaurant is not taking orders.',
-      );
-    }
-
-    const [openingPeriods, dishes, settings] = await Promise.all([
-      this.prisma.restaurantOpeningHours.findMany({
-        where: { restaurantId: restaurant.id },
-      }),
-      // Only this restaurant's dishes, so another restaurant's dish looks like a missing one.
-      this.prisma.menuItem.findMany({
-        where: {
-          restaurantId: restaurant.id,
-          id: { in: dto.lines.map((line) => line.dishId) },
-        },
-      }),
-      this.prisma.platformSettings.findUnique({ where: { id: 'default' } }),
-    ]);
-
-    const now = new Date();
-    const built = buildOrder({
-      restaurant,
-      openingPeriods,
-      dishes,
-      platform: {
-        commissionBasisPoints: settings?.commissionBasisPoints ?? 0,
-        serviceFeeInPence: settings?.serviceFeeInPence ?? 0,
-      },
-      request: {
-        fulfilment: dto.fulfilment,
-        lines: dto.lines,
-        deliveryPostcode: dto.deliveryPostcode,
-      },
-      now,
-    });
-    if (!built.ok) {
-      throw refusal(
-        statusForBuildFailure(built.code),
-        built.code,
-        built.message,
-      );
-    }
+    const { built, restaurant } = await this.price(dto);
 
     // Saved BEFORE charging, so there is never a payment without an order to find it by.
     const saved = await this.savePending(
@@ -256,6 +206,80 @@ export class OrdersService {
       select: customerOrderSelect,
     });
     return rows.map(toOrderView);
+  }
+
+  // The total the customer will pay, worked out without saving or charging anything.
+  async quote(dto: QuoteOrderDto) {
+    const { built } = await this.price(dto);
+    return {
+      totals: toQuoteTotals(built.order.totals),
+      lines: built.order.lines.length,
+    };
+  }
+
+  private async price(dto: QuoteOrderDto) {
+    const restaurant = await this.prisma.restaurant.findUnique({
+      where: { id: dto.restaurantId },
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        ordersPaused: true,
+        acceptsCollection: true,
+        acceptsDelivery: true,
+        deliveryFeeInPence: true,
+        minimumOrderInPence: true,
+        deliveryPostcodeAreas: true,
+        prepTimeMinutes: true,
+      },
+    });
+    if (!restaurant) {
+      throw refusal(
+        404,
+        'RESTAURANT_UNAVAILABLE',
+        'This restaurant is not taking orders.',
+      );
+    }
+
+    const [openingPeriods, dishes, settings] = await Promise.all([
+      this.prisma.restaurantOpeningHours.findMany({
+        where: { restaurantId: restaurant.id },
+      }),
+      // Only this restaurant's dishes, so another restaurant's dish looks like a missing one.
+      this.prisma.menuItem.findMany({
+        where: {
+          restaurantId: restaurant.id,
+          id: { in: dto.lines.map((line) => line.dishId) },
+        },
+      }),
+      this.prisma.platformSettings.findUnique({ where: { id: 'default' } }),
+    ]);
+
+    const now = new Date();
+    const built = buildOrder({
+      restaurant,
+      openingPeriods,
+      dishes,
+      platform: {
+        commissionBasisPoints: settings?.commissionBasisPoints ?? 0,
+        serviceFeeInPence: settings?.serviceFeeInPence ?? 0,
+      },
+      request: {
+        fulfilment: dto.fulfilment,
+        lines: dto.lines,
+        deliveryPostcode: dto.deliveryPostcode,
+      },
+      now,
+    });
+    if (!built.ok) {
+      throw refusal(
+        statusForBuildFailure(built.code),
+        built.code,
+        built.message,
+      );
+    }
+
+    return { built, restaurant };
   }
 
   // Only while the restaurant has not accepted it. An order still waiting for payment is left

@@ -4,6 +4,7 @@ import { ArrowLeft, MapPin } from "lucide-react";
 import { DemoBadge } from "@/components/listings/demo-badge";
 import { ListingImage } from "@/components/listings/listing-image";
 import { DishAllergenInfo } from "@/components/restaurant/dish-allergen-info";
+import { OrderPanel } from "@/components/orders/order-panel";
 import { ApiError } from "@/lib/api";
 import { formatPence } from "@/lib/format";
 import { fetchRestaurant, type RestaurantDetail } from "@/lib/listings-api";
@@ -101,7 +102,7 @@ export async function RestaurantView({ slug }: { slug: string }) {
           Menu
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Online ordering is not available yet.
+          Choose your dishes below the menu.
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
           The restaurant provides the allergen information for each dish. If you
@@ -151,6 +152,14 @@ export async function RestaurantView({ slug }: { slug: string }) {
           </div>
         )}
       </section>
+
+      <OrderPanel
+        restaurantId={restaurant.id}
+        dishes={menu
+          .flatMap((category) => category.items)
+          .filter((item) => item.availability === "AVAILABLE")
+          .map(({ id, name, priceInPence }) => ({ id, name, priceInPence }))}
+      />
     </div>
   );
 }

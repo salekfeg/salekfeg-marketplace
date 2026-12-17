@@ -391,6 +391,13 @@ export function RestaurantApplication() {
               >
                 Manage your menu
               </Link>
+              <span className="text-muted-foreground"> · </span>
+              <Link
+                href="/dashboard/restaurant/hours"
+                className="font-medium text-primary-dark underline underline-offset-4"
+              >
+                Set opening hours
+              </Link>
             </p>
           ) : null}
         </section>

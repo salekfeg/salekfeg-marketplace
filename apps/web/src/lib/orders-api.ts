@@ -1,0 +1,35 @@
+import { apiRequest } from "@/lib/api";
+
+export type Basket = {
+  restaurantId: string;
+  fulfilment: "COLLECTION" | "DELIVERY";
+  lines: { dishId: string; quantity: number }[];
+  deliveryPostcode?: string;
+};
+
+export type Totals = {
+  subtotalInPence: number;
+  deliveryFeeInPence: number;
+  serviceFeeInPence: number;
+  totalInPence: number;
+};
+
+export type Order = {
+  reference: string;
+  restaurantName: string;
+  status: string;
+  statusLabel: string;
+  statusReason: string | null;
+  totals: Totals;
+};
+
+export const quoteOrder = (basket: Basket) =>
+  apiRequest<{ totals: Totals }>("/orders/quote", { method: "POST", body: basket });
+
+export const placeOrder = (body: Record<string, unknown>) =>
+  apiRequest<Order>("/orders", { method: "POST", body });
+
+export const listOrders = () => apiRequest<Order[]>("/orders");
+
+export const cancelOrder = (reference: string) =>
+  apiRequest<Order>(`/orders/${encodeURIComponent(reference)}/cancel`, { method: "POST" });
