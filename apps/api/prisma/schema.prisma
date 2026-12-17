@@ -88,6 +88,7 @@ model User {
   chefProfile ChefProfile?
   auditLogs   AuditLog[]
   orders      Order[]
+  bookings    ChefBooking[]
 
   @@map("users")
 }
@@ -251,6 +252,7 @@ model ChefProfile {
   packages     ChefPackage[]
   blockedDates ChefBlockedDate[]
   portfolio    ChefPortfolioImage[]
+  bookings     ChefBooking[]
 
   @@index([status])
   @@map("chef_profiles")
@@ -402,4 +404,43 @@ model AuditLog {
   @@index([targetType, targetId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+enum BookingStatus {
+  REQUESTED
+  QUOTED // the chef gave a final price and the customer has not answered
+  AWAITING_PAYMENT // the customer approved. NOT confirmed until payment is verified.
+  DECLINED
+  CANCELLED
+  EXPIRED
+}
+
+// A home chef booking. Never shares a table with restaurant orders.
+model ChefBooking {
+  id            String        @id @default(uuid())
+  reference     String        @unique
+  customerId    String
+  chefProfileId String
+  packageName   String // copied, so later edits to the package do not change the request
+  date          DateTime      @db.Date
+  time          String // UK time, "18:30"
+  guests        Int
+  addressLine   String
+  postcode      String
+  customerName  String
+  customerPhone String
+  note          String?
+  priceInPence  Int?
+  status        BookingStatus @default(REQUESTED)
+  declineReason String?
+  expiresAt     DateTime
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  customer    User        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  chefProfile ChefProfile @relation(fields: [chefProfileId], references: [id], onDelete: Restrict)
+
+  @@index([customerId, createdAt])
+  @@index([chefProfileId, createdAt])
+  @@map("chef_bookings")
 }
