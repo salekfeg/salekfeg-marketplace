@@ -398,6 +398,13 @@ export function RestaurantApplication() {
               >
                 Set opening hours
               </Link>
+              <span className="text-muted-foreground"> · </span>
+              <Link
+                href="/dashboard/restaurant/orders"
+                className="font-medium text-primary-dark underline underline-offset-4"
+              >
+                Orders
+              </Link>
             </p>
           ) : null}
         </section>
