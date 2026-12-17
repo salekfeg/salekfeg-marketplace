@@ -13,11 +13,21 @@ type Dish = { id: string; name: string; priceInPence: number };
 
 const field = "mt-1 w-full rounded-lg border border-border bg-background px-3 py-2";
 
-export function OrderPanel({ restaurantId, dishes }: { restaurantId: string; dishes: Dish[] }) {
+type Props = {
+  restaurantId: string;
+  dishes: Dish[];
+  collection: boolean;
+  delivery: boolean;
+  paused: boolean;
+};
+
+export function OrderPanel({ restaurantId, dishes, collection, delivery, paused }: Props) {
   const { status } = useAuth();
   const router = useRouter();
   const [quantities, setQuantities] = useState<Record<string, number>>({});
-  const [fulfilment, setFulfilment] = useState<Basket["fulfilment"]>("COLLECTION");
+  const [fulfilment, setFulfilment] = useState<Basket["fulfilment"]>(
+    collection ? "COLLECTION" : "DELIVERY",
+  );
   const [address, setAddress] = useState("");
   const [postcode, setPostcode] = useState("");
   const [phone, setPhone] = useState("");
@@ -29,6 +39,7 @@ export function OrderPanel({ restaurantId, dishes }: { restaurantId: string; dis
   const attempt = useRef({ body: "", key: "" });
 
   if (dishes.length === 0) return null;
+  if (paused) return <p className="mt-10">This restaurant has paused orders for now.</p>;
 
   const basket: Basket = {
     restaurantId,
@@ -120,8 +131,8 @@ export function OrderPanel({ restaurantId, dishes }: { restaurantId: string; dis
           value={fulfilment}
           onChange={(event) => changed(setFulfilment)(event.target.value as Basket["fulfilment"])}
         >
-          <option value="COLLECTION">Collection</option>
-          <option value="DELIVERY">Delivery</option>
+          {collection ? <option value="COLLECTION">Collection</option> : null}
+          {delivery ? <option value="DELIVERY">Delivery</option> : null}
         </select>
       </label>
 

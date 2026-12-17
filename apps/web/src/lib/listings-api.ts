@@ -47,6 +47,9 @@ export type RestaurantDetail = RestaurantSummary & {
   addressLine: string | null;
   postcode: string | null;
   categories: MenuCategory[];
+  acceptsCollection: boolean;
+  acceptsDelivery: boolean;
+  ordersPaused: boolean;
 };
 
 export type ChefSummary = {

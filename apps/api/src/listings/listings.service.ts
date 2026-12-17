@@ -91,6 +91,9 @@ export class ListingsService {
         ...restaurantCardSelect,
         addressLine: true,
         postcode: true,
+        acceptsCollection: true,
+        acceptsDelivery: true,
+        ordersPaused: true,
         categories: {
           orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
           select: {

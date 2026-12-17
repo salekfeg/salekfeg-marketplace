@@ -400,6 +400,13 @@ export function RestaurantApplication() {
               </Link>
               <span className="text-muted-foreground"> · </span>
               <Link
+                href="/dashboard/restaurant/settings"
+                className="font-medium text-primary-dark underline underline-offset-4"
+              >
+                Delivery settings
+              </Link>
+              <span className="text-muted-foreground"> · </span>
+              <Link
                 href="/dashboard/restaurant/orders"
                 className="font-medium text-primary-dark underline underline-offset-4"
               >

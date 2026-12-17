@@ -155,6 +155,9 @@ export async function RestaurantView({ slug }: { slug: string }) {
 
       <OrderPanel
         restaurantId={restaurant.id}
+        collection={restaurant.acceptsCollection}
+        delivery={restaurant.acceptsDelivery}
+        paused={restaurant.ordersPaused}
         dishes={menu
           .flatMap((category) => category.items)
           .filter((item) => item.availability === "AVAILABLE")
