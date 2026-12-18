@@ -25,5 +25,6 @@ import { OrderingSettingsService } from './ordering-settings.service.js';
     OrderingSettingsService,
     CommissionPolicyService,
   ],
+  exports: [CommissionPolicyService],
 })
 export class MyRestaurantModule {}

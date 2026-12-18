@@ -407,6 +407,13 @@ export function RestaurantApplication() {
               </Link>
               <span className="text-muted-foreground"> · </span>
               <Link
+                href="/dashboard/restaurant/payments"
+                className="font-medium text-primary-dark underline underline-offset-4"
+              >
+                Payments
+              </Link>
+              <span className="text-muted-foreground"> · </span>
+              <Link
                 href="/dashboard/restaurant/orders"
                 className="font-medium text-primary-dark underline underline-offset-4"
               >

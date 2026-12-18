@@ -1,11 +1,23 @@
 import { Logger, Module } from '@nestjs/common';
+import { AuditModule } from '../audit/audit.module.js';
+import { AuthModule } from '../auth/auth.module.js';
+import { MyRestaurantModule } from '../my-restaurant/my-restaurant.module.js';
+import { PrismaModule } from '../prisma/prisma.module.js';
+import { CONNECT_GATEWAY } from './connect-gateway.js';
 import { createPaymentProvider } from './create-payment-provider.js';
 import { PAYMENT_PROVIDER } from './payment-provider.js';
+import { RestaurantPaymentsController } from './restaurant-payments.controller.js';
+import { RestaurantPaymentsService } from './restaurant-payments.service.js';
+import { StripeConnectGateway } from './stripe/stripe-connect.gateway.js';
 
 // Provides the one payment provider the whole API shares, so the simulator's memory of payments lasts
 // as long as the API runs. The value is null when no provider may be used. The order service uses it.
+// Also provides the connected-accounts gateway (Stripe). It is null until a Stripe key is set.
 @Module({
+  imports: [PrismaModule, AuthModule, AuditModule, MyRestaurantModule],
+  controllers: [RestaurantPaymentsController],
   providers: [
+    RestaurantPaymentsService,
     {
       provide: PAYMENT_PROVIDER,
       useFactory: () => {
@@ -20,7 +32,20 @@ import { PAYMENT_PROVIDER } from './payment-provider.js';
         return setup.provider;
       },
     },
+    {
+      provide: CONNECT_GATEWAY,
+      useFactory: () => {
+        const key = process.env.STRIPE_SECRET_KEY?.trim();
+        if (!key) {
+          new Logger('Payments').warn(
+            'STRIPE_SECRET_KEY is not set, so restaurant payout setup is off.',
+          );
+          return null;
+        }
+        return new StripeConnectGateway(key);
+      },
+    },
   ],
-  exports: [PAYMENT_PROVIDER],
+  exports: [PAYMENT_PROVIDER, CONNECT_GATEWAY],
 })
 export class PaymentsModule {}
