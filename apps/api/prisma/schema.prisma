@@ -82,13 +82,14 @@ model User {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  roles       UserRole[]
-  sessions    Session[]
-  restaurant  Restaurant?
-  chefProfile ChefProfile?
-  auditLogs   AuditLog[]
-  orders      Order[]
-  bookings    ChefBooking[]
+  roles           UserRole[]
+  sessions        Session[]
+  restaurant      Restaurant?
+  chefProfile     ChefProfile?
+  auditLogs       AuditLog[]
+  orders          Order[]
+  bookings        ChefBooking[]
+  payoutApprovals PayoutApproval[]
 
   @@map("users")
 }
@@ -155,11 +156,22 @@ model Restaurant {
   ordersPaused          Boolean  @default(false)
 
   // A user who owns a restaurant cannot be deleted until the restaurant is dealt with.
-  owner        User                     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  categories   MenuCategory[]
-  items        MenuItem[]
-  openingHours RestaurantOpeningHours[]
-  orders       Order[]
+  owner                         User                     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  categories                    MenuCategory[]
+  items                         MenuItem[]
+  openingHours                  RestaurantOpeningHours[]
+  orders                        Order[]
+  // Payments (Stripe Connect). Only Stripe ever holds bank details, never us.
+  country                       String                   @default("GB") // two-letter country code
+  currency                      String                   @default("GBP")
+  stripeConnectedAccountId      String?                  @unique
+  stripeAccountStatus           StripeAccountStatus      @default(NOT_STARTED)
+  stripeOnboardingCompleted     Boolean                  @default(false)
+  commissionBasisPoints         Int? // this restaurant's own rate. Empty means the platform rate. 1000 is 10%.
+  commissionPolicyAcceptedAt    DateTime?
+  commissionPolicyVersion       String?
+  commissionAcceptedBasisPoints Int? // the rate the restaurant agreed to, kept for the record
+  transfers                     Transfer[]
 
   @@index([status, city])
   @@map("restaurants")
@@ -341,9 +353,18 @@ model Order {
   updatedAt             DateTime        @updatedAt
 
   // A customer or restaurant with orders cannot be deleted. Their orders must be dealt with first.
-  customer   User        @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  restaurant Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
-  items      OrderItem[]
+  customer                  User         @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  restaurant                Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  items                     OrderItem[]
+  currency                  String       @default("GBP")
+  // What Salekfeg will transfer to the restaurant: food minus commission, plus the delivery fee.
+  restaurantEarningsInPence Int          @default(0)
+  payoutStatus              PayoutStatus @default(NOT_ELIGIBLE)
+  customerConfirmedAt       DateTime? // when the customer said the food arrived
+
+  payments        Payment[]
+  transfers       Transfer[]
+  payoutApprovals PayoutApproval[]
 
   @@unique([customerId, checkoutKey])
   @@index([customerId, createdAt])
@@ -377,7 +398,7 @@ model OrderItem {
 // If the row does not exist, the code treats the commission and the service fee as zero.
 model PlatformSettings {
   id                    String   @id @default("default")
-  commissionBasisPoints Int      @default(0) // a share of each order's food subtotal: 1000 means 10%
+  commissionBasisPoints Int      @default(1000) // a share of each order's food subtotal: 1000 means 10%
   serviceFeeInPence     Int      @default(0) // a fixed fee added to each order for the customer
   updatedAt             DateTime @updatedAt
 
@@ -443,4 +464,124 @@ model ChefBooking {
   @@index([customerId, createdAt])
   @@index([chefProfileId, createdAt])
   @@map("chef_bookings")
+}
+
+enum StripeAccountStatus {
+  NOT_STARTED
+  PENDING // onboarding started, not finished
+  RESTRICTED // Stripe needs more information
+  ACTIVE // can receive transfers
+  REJECTED
+}
+
+enum PayoutStatus {
+  NOT_ELIGIBLE
+  ELIGIBLE // the customer confirmed, or the waiting time passed with no complaint
+  APPROVED // an employee approved it
+  TRANSFERRED
+  FAILED
+  CANCELLED
+}
+
+enum PaymentRecordStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum TransferStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REVERSED
+}
+
+enum PayoutApprovalStatus {
+  APPROVED
+  REJECTED
+}
+
+enum WebhookProcessingStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+  IGNORED
+}
+
+// One customer payment for one order. Money is in pence.
+// A partial unique index in the migration allows only ONE successful payment per order.
+model Payment {
+  id                      String              @id @default(uuid())
+  orderId                 String
+  stripePaymentIntentId   String?             @unique
+  stripeCheckoutSessionId String?             @unique
+  amountInPence           Int
+  refundedInPence         Int                 @default(0)
+  currency                String              @default("GBP")
+  status                  PaymentRecordStatus @default(PENDING)
+  paymentMethod           String?
+  paidAt                  DateTime?
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+// Money sent from Salekfeg to a restaurant's Stripe account.
+// A partial unique index in the migration allows only ONE pending or successful transfer per order.
+model Transfer {
+  id               String         @id @default(uuid())
+  orderId          String
+  restaurantId     String
+  stripeTransferId String?        @unique
+  amountInPence    Int
+  currency         String         @default("GBP")
+  status           TransferStatus @default(PENDING)
+  idempotencyKey   String         @unique
+  failureReason    String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([restaurantId, status])
+  @@map("transfers")
+}
+
+model PayoutApproval {
+  id         String               @id @default(uuid())
+  orderId    String
+  employeeId String
+  status     PayoutApprovalStatus
+  approvedAt DateTime             @default(now())
+  createdAt  DateTime             @default(now())
+
+  order    Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  employee User  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("payout_approvals")
+}
+
+// Every Stripe event we have received. The unique event id stops one event being handled twice.
+model PaymentWebhook {
+  id               String                  @id @default(uuid())
+  stripeEventId    String                  @unique
+  eventType        String
+  source           String                  @default("platform") // or "connect"
+  processingStatus WebhookProcessingStatus @default(RECEIVED)
+  errorMessage     String?
+  processedAt      DateTime?
+  createdAt        DateTime                @default(now())
+
+  @@index([processingStatus, createdAt])
+  @@map("payment_webhooks")
 }

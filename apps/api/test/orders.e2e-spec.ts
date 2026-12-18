@@ -42,6 +42,8 @@ const restaurant: Row = {
   minimumOrderInPence: 0,
   deliveryPostcodeAreas: ['M1'],
   prepTimeMinutes: 20,
+  commissionBasisPoints: null,
+  currency: 'GBP',
 };
 
 const prismaMock = {
@@ -339,5 +341,32 @@ describe('Orders (e2e)', () => {
     phone = null;
     await post(body({ phone: '07700 900999' })).expect(201);
     expect(orders[0].customerPhone).toBe('07700 900999');
+  });
+
+  it('saves 10% commission and the restaurant earnings on the order', async () => {
+    await post(body({ fulfilment: 'DELIVERY', deliveryAddressLine: '1 High St', deliveryPostcode: 'M1 1AE' })).expect(201);
+    expect(orders[0]).toMatchObject({
+      subtotalInPence: 1800,
+      commissionBasisPoints: 1000,
+      commissionInPence: 180,
+      deliveryFeeInPence: 250,
+      serviceFeeInPence: 0,
+      restaurantEarningsInPence: 1800 - 180 + 250,
+      currency: 'GBP',
+    });
+  });
+
+  it('uses the restaurant\'s own commission rate when it has one', async () => {
+    restaurant.commissionBasisPoints = 500;
+    await post(body()).expect(201);
+    expect(orders[0]).toMatchObject({ commissionBasisPoints: 500, commissionInPence: 90 });
+    restaurant.commissionBasisPoints = null;
+  });
+
+  it('refuses a restaurant with an unsupported currency', async () => {
+    restaurant.currency = 'USD';
+    await post(body()).expect(404);
+    expect(orders).toHaveLength(0);
+    restaurant.currency = 'GBP';
   });
 });

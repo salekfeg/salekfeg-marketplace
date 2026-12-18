@@ -12,6 +12,10 @@ import {
   PAYMENT_PROVIDER,
   type PaymentProvider,
 } from '../payments/payment-provider.js';
+import {
+  effectiveCommissionBasisPoints,
+  isSupportedCurrency,
+} from '../payments/money.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   buildOrder,
@@ -120,7 +124,7 @@ export class OrdersService {
       user.id,
       dto,
       built.order,
-      { id: restaurant.id, name: restaurant.name },
+      { id: restaurant.id, name: restaurant.name, currency: restaurant.currency },
       { name: contact.name, phone: contact.phone },
       payments.name,
     );
@@ -231,6 +235,8 @@ export class OrdersService {
         minimumOrderInPence: true,
         deliveryPostcodeAreas: true,
         prepTimeMinutes: true,
+        commissionBasisPoints: true,
+        currency: true,
       },
     });
     if (!restaurant) {
@@ -239,6 +245,10 @@ export class OrdersService {
         'RESTAURANT_UNAVAILABLE',
         'This restaurant is not taking orders.',
       );
+    }
+
+    if (!isSupportedCurrency(restaurant.currency)) {
+      throw refusal(404, 'RESTAURANT_UNAVAILABLE', 'This restaurant is not taking orders.');
     }
 
     const [openingPeriods, dishes, settings] = await Promise.all([
@@ -261,7 +271,11 @@ export class OrdersService {
       openingPeriods,
       dishes,
       platform: {
-        commissionBasisPoints: settings?.commissionBasisPoints ?? 0,
+        // The restaurant's own rate first, then the platform's, then 10%.
+        commissionBasisPoints: effectiveCommissionBasisPoints(
+          restaurant.commissionBasisPoints,
+          settings?.commissionBasisPoints,
+        ),
         serviceFeeInPence: settings?.serviceFeeInPence ?? 0,
       },
       request: {
@@ -320,7 +334,7 @@ export class OrdersService {
     customerId: string,
     dto: PlaceOrderDto,
     order: BuiltOrder,
-    restaurant: { id: string; name: string },
+    restaurant: { id: string; name: string; currency: string },
     contact: { name: string; phone: string },
     paymentProvider: string,
   ): Promise<SavedOrder | { earlier: Attempt }> {
@@ -335,6 +349,8 @@ export class OrdersService {
             checkoutKey: dto.checkoutKey,
             restaurantId: restaurant.id,
             restaurantName: restaurant.name,
+            currency: restaurant.currency,
+            restaurantEarningsInPence: order.totals.restaurantEarningsInPence,
             status: OrderStatus.PENDING_PAYMENT,
             paymentStatus: PaymentStatus.PENDING,
             paymentProvider,
