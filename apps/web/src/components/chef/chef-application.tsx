@@ -443,6 +443,13 @@ export function ChefApplication() {
               >
                 View your public profile
               </Link>
+              <span className="text-muted-foreground"> · </span>
+              <Link
+                href="/dashboard/chef/bookings"
+                className="font-medium text-primary-dark underline underline-offset-4"
+              >
+                Booking requests
+              </Link>
               <span className="text-muted-foreground">
                 {" "}
                     Your photo, packages and days off are below.

@@ -39,6 +39,12 @@ export function AccountLinks() {
         >
           See your orders
         </Link>
+        <Link
+          href="/bookings"
+          className="ml-4 mt-3 inline-block font-medium text-primary-dark underline underline-offset-4"
+        >
+          See your bookings
+        </Link>
       </section>
 
       <section className="rounded-2xl border border-border bg-card p-6">

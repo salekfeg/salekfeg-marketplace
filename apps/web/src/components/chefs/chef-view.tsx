@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
+import { BookingForm } from "@/components/bookings/booking-form";
 import { ChefGallery } from "@/components/chefs/chef-gallery";
 import { ChefAvatar } from "@/components/listings/chef-avatar";
 import { DemoBadge } from "@/components/listings/demo-badge";
@@ -170,6 +171,11 @@ export async function ChefView({ slug }: { slug: string }) {
               </ul>
             )}
           </section>
+          <BookingForm
+            packages={chef.packages}
+            weekdays={chef.availableWeekdays ?? []}
+            noticeDays={chef.minimumNoticeDays}
+          />
         </div>
 
         <aside className="lg:col-span-1">
