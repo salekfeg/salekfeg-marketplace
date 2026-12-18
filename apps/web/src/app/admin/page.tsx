@@ -13,8 +13,8 @@ export default function AdminPage() {
     <>
       <PageIntro
         eyebrow="Administration"
-        title="Applications"
-        text="Review restaurants and home visit chefs that want to join the marketplace. Every decision is recorded in the audit log."
+        title="Administration"
+        text="Review applications, look up orders and bookings, and step in when something goes wrong. Every decision is recorded in the audit log."
       />
       <div className="mx-auto w-full max-w-5xl px-6 pb-16">
         <AdminDashboard />

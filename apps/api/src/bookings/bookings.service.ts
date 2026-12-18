@@ -189,6 +189,16 @@ export class BookingsService {
     return this.list({ customerId: user.id }, 'customer');
   }
 
+  async listAll() {
+    await this.expireOld();
+    const rows = await this.prisma.chefBooking.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      select,
+    });
+    return rows.map((row) => view(row, 'customer'));
+  }
+
   async listForChef(user: AuthenticatedUser) {
     const chef = await this.chefOf(user.id);
     return this.list({ chefProfileId: chef.id }, 'chef');

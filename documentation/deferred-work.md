@@ -99,7 +99,6 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 - [ ] The checkout page must make a new checkoutKey (crypto.randomUUID) when the cart changes or a payment is declined, and reuse it only when resending the same attempt.
 
 - [ ] The order timer runs inside the API process (every 30 seconds) and stops when the API stops. Move it to a job queue if the host sleeps idle services or runs several copies.
-- [ ] Admin order cancelling and the restaurant order pages are still to build.
 
 - [ ] Chef bookings stop at AWAITING_PAYMENT. Payment, hold-and-release, disputes and paid-booking cancellation rules need a provider decision and legal advice first. Website booking pages are still to build.
 
