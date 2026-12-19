@@ -35,7 +35,13 @@ export class StripeConnectGateway implements ConnectGateway {
           },
         },
         configuration: {
-          // The restaurant only receives money from us. It is not the seller on the card payment.
+          // Stripe requires this next to stripe_transfers for a connected account in the same
+          // country as the platform. It only lets the account hold card payments as a merchant.
+          // Salekfeg never uses it: every customer charge is created on Salekfeg's own account,
+          // and restaurants are only paid by transfer.
+          merchant: { capabilities: { card_payments: { requested: true } } },
+          // This is what lets Salekfeg send the restaurant its earnings. Eligibility for payouts
+          // is decided by this capability alone.
           recipient: {
             capabilities: {
               stripe_balance: { stripe_transfers: { requested: true } },
@@ -45,7 +51,7 @@ export class StripeConnectGateway implements ConnectGateway {
         metadata: { restaurantId: input.restaurantId },
       },
       // Pressing the button twice creates one account, not two.
-      { idempotencyKey: `connect-account-v2-${input.restaurantId}` },
+      { idempotencyKey: `connect-account-v2-merchant-${input.restaurantId}` },
     );
     return { accountId: account.id };
   }

@@ -4,7 +4,7 @@ import { accountStatusFrom } from '../connect-gateway.js';
 import { StripeConnectGateway } from './stripe-connect.gateway.js';
 
 function fakeStripe(account: unknown = {}) {
-  const create = vi.fn(async () => ({ id: 'acct_v2_1' }));
+  const create = vi.fn(async (..._args: unknown[]) => ({ id: 'acct_v2_1' }));
   const retrieve = vi.fn(async () => account);
   const linkCreate = vi.fn(async () => ({
     url: 'https://connect.stripe.test/link',
@@ -67,6 +67,7 @@ describe('StripeConnectGateway', () => {
           },
         },
         configuration: {
+          merchant: { capabilities: { card_payments: { requested: true } } },
           recipient: {
             capabilities: {
               stripe_balance: { stripe_transfers: { requested: true } },
@@ -75,7 +76,7 @@ describe('StripeConnectGateway', () => {
         },
         metadata: { restaurantId: 'r1' },
       }),
-      { idempotencyKey: 'connect-account-v2-r1' },
+      { idempotencyKey: 'connect-account-v2-merchant-r1' },
     );
   });
 
@@ -159,5 +160,74 @@ describe('StripeConnectGateway', () => {
     expect(
       accountStatusFrom(await gateway.retrieveAccount('acct_v2_1')).status,
     ).toBe('REJECTED');
+  });
+
+  it('requests both capabilities Stripe requires and nothing that moves checkout to the restaurant', async () => {
+    const { gateway, create } = fakeStripe();
+    await gateway.createAccount({
+      restaurantId: 'r1',
+      country: 'GB',
+      email: 'owner@example.com',
+      businessName: 'Mama Put',
+    });
+    const [payload] = create.mock.calls[0] as unknown as [Record<string, any>];
+    expect(payload.configuration.merchant.capabilities).toEqual({
+      card_payments: { requested: true },
+    });
+    expect(payload.configuration.recipient.capabilities.stripe_balance).toEqual(
+      {
+        stripe_transfers: { requested: true },
+      },
+    );
+    // Salekfeg stays responsible for fees and losses, because it takes the customer's payment.
+    expect(payload.defaults.responsibilities).toEqual({
+      fees_collector: 'application',
+      losses_collector: 'application',
+    });
+    expect(JSON.stringify(payload)).not.toMatch(
+      /on_behalf_of|transfer_data|application_fee/,
+    );
+  });
+
+  it('uses a new idempotency key, so the changed request is not mixed up with the old one', async () => {
+    const { gateway, create } = fakeStripe();
+    await gateway.createAccount({
+      restaurantId: 'r9',
+      country: 'GB',
+      email: 'a@b.c',
+      businessName: 'X',
+    });
+    const options = create.mock.calls[0]?.[1] as { idempotencyKey: string };
+    expect(options.idempotencyKey).toBe('connect-account-v2-merchant-r9');
+    expect(options.idempotencyKey).not.toBe('connect-account-v2-r9');
+  });
+
+  it('decides transfer eligibility from stripe_transfers, never from card_payments', async () => {
+    const withCardPayments = (transfers: string, cardPayments: string) => ({
+      ...caps(transfers, 'active'),
+      configuration: {
+        ...caps(transfers, 'active').configuration,
+        merchant: {
+          capabilities: {
+            card_payments: { status: cardPayments, status_details: [] },
+          },
+        },
+      },
+      requirements: { entries: [] },
+    });
+
+    // card_payments is active, but transfers is not: NOT eligible.
+    const notYet = await fakeStripe(
+      withCardPayments('pending', 'active'),
+    ).gateway.retrieveAccount('a');
+    expect(notYet.transfersActive).toBe(false);
+    expect(accountStatusFrom(notYet).status).not.toBe('ACTIVE');
+
+    // transfers is active while card_payments is still being checked: eligible.
+    const ready = await fakeStripe(
+      withCardPayments('active', 'pending'),
+    ).gateway.retrieveAccount('a');
+    expect(ready.transfersActive).toBe(true);
+    expect(accountStatusFrom(ready).status).toBe('ACTIVE');
   });
 });

@@ -227,4 +227,16 @@ describe('Restaurant payments (e2e)', () => {
     );
     expect(JSON.stringify(res.body)).not.toContain('sk_test');
   });
+
+  it('keeps an existing connected account and never creates a second one', async () => {
+    await start();
+    restaurant.stripeConnectedAccountId = 'acct_existing_1';
+    restaurant.stripeAccountStatus = 'PENDING';
+    const res = await send('post', '/me/restaurant/payments/onboarding').expect(
+      200,
+    );
+    expect(res.body.url).toBe('https://connect.stripe.test/acct_existing_1');
+    expect(gateway.created).toBe(0);
+    expect(restaurant.stripeConnectedAccountId).toBe('acct_existing_1');
+  });
 });
