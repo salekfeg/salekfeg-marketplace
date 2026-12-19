@@ -17,7 +17,7 @@ type Payments = {
 const STATUS_TEXT: Record<Payments["stripeStatus"], string> = {
   NOT_STARTED: "Not started",
   PENDING: "Set-up not finished",
-  RESTRICTED: "Stripe needs more information",
+  RESTRICTED: "Stripe is reviewing your details or needs more information",
   ACTIVE: "Ready to receive payouts",
   REJECTED: "Stripe could not approve this account. Please contact support.",
 };

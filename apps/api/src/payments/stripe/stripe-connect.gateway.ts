@@ -4,13 +4,15 @@ import type {
   ConnectGateway,
 } from '../connect-gateway.js';
 
-// The only file that talks to Stripe about connected accounts. The secret key comes from the
-// environment and is never sent to the browser or written to a log.
+// The only file that talks to Stripe about connected accounts. It uses Stripe's Accounts v2,
+// which Stripe requires for new Connect platforms. The secret key comes from the environment and
+// is never sent to the browser or written to a log.
 export class StripeConnectGateway implements ConnectGateway {
   private readonly stripe: Stripe;
 
-  constructor(secretKey: string) {
-    this.stripe = new Stripe(secretKey);
+  // A test can pass its own Stripe client. Real use passes only the key.
+  constructor(secretKey: string, client?: Stripe) {
+    this.stripe = client ?? new Stripe(secretKey);
   }
 
   async createAccount(input: {
@@ -19,18 +21,31 @@ export class StripeConnectGateway implements ConnectGateway {
     email: string;
     businessName: string;
   }) {
-    const account = await this.stripe.accounts.create(
+    const account = await this.stripe.v2.core.accounts.create(
       {
-        type: 'express', // Stripe's hosted onboarding and dashboard
-        country: input.country,
-        email: input.email,
-        // The restaurant only ever receives transfers from us. We take the customer's payment.
-        capabilities: { transfers: { requested: true } },
-        business_profile: { name: input.businessName },
+        display_name: input.businessName,
+        contact_email: input.email,
+        identity: { country: input.country },
+        dashboard: 'express', // Stripe's hosted dashboard for the restaurant
+        defaults: {
+          // Salekfeg takes the customer's payment, so Salekfeg carries the fees and the losses.
+          responsibilities: {
+            fees_collector: 'application',
+            losses_collector: 'application',
+          },
+        },
+        configuration: {
+          // The restaurant only receives money from us. It is not the seller on the card payment.
+          recipient: {
+            capabilities: {
+              stripe_balance: { stripe_transfers: { requested: true } },
+            },
+          },
+        },
         metadata: { restaurantId: input.restaurantId },
       },
       // Pressing the button twice creates one account, not two.
-      { idempotencyKey: `connect-account-${input.restaurantId}` },
+      { idempotencyKey: `connect-account-v2-${input.restaurantId}` },
     );
     return { accountId: account.id };
   }
@@ -40,26 +55,52 @@ export class StripeConnectGateway implements ConnectGateway {
     returnUrl: string;
     refreshUrl: string;
   }) {
-    const link = await this.stripe.accountLinks.create({
+    const link = await this.stripe.v2.core.accountLinks.create({
       account: input.accountId,
-      type: 'account_onboarding',
-      return_url: input.returnUrl,
-      refresh_url: input.refreshUrl,
+      use_case: {
+        type: 'account_onboarding',
+        account_onboarding: {
+          refresh_url: input.refreshUrl,
+          return_url: input.returnUrl,
+        },
+      },
     });
     return { url: link.url };
   }
 
   async retrieveAccount(accountId: string): Promise<ConnectedAccountFacts> {
-    const account = await this.stripe.accounts.retrieve(accountId);
-    const requirements = account.requirements;
+    const account = await this.stripe.v2.core.accounts.retrieve(accountId, {
+      include: ['configuration.recipient', 'requirements'],
+    });
+
+    const balance =
+      account.configuration?.recipient?.capabilities?.stripe_balance;
+    const transfers = balance?.stripe_transfers;
+    const payouts = balance?.payouts;
+
+    // What the restaurant still has to do, as opposed to what Stripe is checking.
+    const dueFromRestaurant = (account.requirements?.entries ?? []).some(
+      (entry) =>
+        entry.awaiting_action_from === 'user' &&
+        (entry.minimum_deadline.status === 'currently_due' ||
+          entry.minimum_deadline.status === 'past_due'),
+    );
+
+    // The reason a capability is stuck, so a rejection can be told apart from "still checking".
+    const stuck = [transfers, payouts].find(
+      (c) => c && c.status !== 'active' && c.status !== 'pending',
+    );
+    const reason =
+      stuck?.status_details?.[0]?.code ?? (account.closed ? 'closed' : null);
+
     return {
-      transfersActive: account.capabilities?.transfers === 'active',
-      payoutsEnabled: account.payouts_enabled === true,
-      detailsSubmitted: account.details_submitted === true,
-      requirementsDue:
-        (requirements?.currently_due?.length ?? 0) > 0 ||
-        (requirements?.past_due?.length ?? 0) > 0,
-      disabledReason: requirements?.disabled_reason ?? null,
+      transfersActive: transfers?.status === 'active',
+      // If Stripe reports a payouts capability it must be active. If it does not report one,
+      // transfers into the restaurant's Stripe balance are what we depend on.
+      payoutsEnabled: payouts ? payouts.status === 'active' : true,
+      detailsSubmitted: !dueFromRestaurant,
+      requirementsDue: dueFromRestaurant,
+      disabledReason: reason,
     };
   }
 }
