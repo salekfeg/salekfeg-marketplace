@@ -23,6 +23,8 @@ const reference = (prefix: string) => `${prefix}_${randomBytes(6).toString('hex'
 
 export class SimulatedPaymentProvider implements PaymentProvider {
   readonly name = 'simulated';
+  readonly mode = 'token' as const;
+  readonly requiresPayoutReadyRestaurant = false;
   private readonly charges = new Map<string, StoredCharge>();
   private readonly byOrder = new Map<string, string>();
 

@@ -93,6 +93,52 @@ export class RestaurantPaymentsService {
     return this.get(user);
   }
 
+  // Used when Stripe tells us an account changed. Looks the restaurant up by its account id.
+  async syncAccount(accountId: string): Promise<boolean> {
+    const gateway = this.requireGateway();
+    const restaurant = await this.prisma.restaurant.findUnique({
+      where: { stripeConnectedAccountId: accountId },
+      select: {
+        id: true,
+        stripeAccountStatus: true,
+        stripeOnboardingCompleted: true,
+      },
+    });
+    if (!restaurant) return false;
+    const next = accountStatusFrom(
+      await this.callStripe(() => gateway.retrieveAccount(accountId)),
+    );
+    if (
+      next.status !== restaurant.stripeAccountStatus ||
+      next.onboardingCompleted !== restaurant.stripeOnboardingCompleted
+    ) {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.restaurant.update({
+          where: { id: restaurant.id },
+          data: {
+            stripeAccountStatus: next.status,
+            stripeOnboardingCompleted: next.onboardingCompleted,
+          },
+        });
+        await this.audit.record(
+          {
+            actorId: null,
+            action: 'restaurant.stripe_status_changed',
+            targetType: 'restaurant',
+            targetId: restaurant.id,
+            metadata: {
+              from: restaurant.stripeAccountStatus,
+              to: next.status,
+              by: 'webhook',
+            },
+          },
+          tx,
+        );
+      });
+    }
+    return true;
+  }
+
   // Returns a Stripe page where the restaurant enters its identity and bank details.
   async startOnboarding(user: AuthenticatedUser) {
     const gateway = this.requireGateway();

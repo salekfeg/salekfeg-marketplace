@@ -46,6 +46,6 @@ import { StripeConnectGateway } from './stripe/stripe-connect.gateway.js';
       },
     },
   ],
-  exports: [PAYMENT_PROVIDER, CONNECT_GATEWAY],
+  exports: [PAYMENT_PROVIDER, CONNECT_GATEWAY, RestaurantPaymentsService],
 })
 export class PaymentsModule {}

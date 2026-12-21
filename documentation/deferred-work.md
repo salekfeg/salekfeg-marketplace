@@ -102,6 +102,11 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 
 - [ ] Chef bookings stop at AWAITING_PAYMENT. Payment, hold-and-release, disputes and paid-booking cancellation rules need a provider decision and legal advice first. Website booking pages are still to build.
 
+- [ ] Stripe webhooks: restaurant account changes arrive from Stripe as "thin" Accounts v2 events on a separate event destination. We handle the older `account.updated` event and the status refresh button, but not the v2 events yet.
+- [ ] Orders still "Waiting for payment" have no Resume payment button in My orders. The customer can start again from the restaurant page, which reuses the same checkout.
+- [ ] Transfers, payout approval, customer delivery confirmation and the payments admin dashboard (Stripe phases 4 and 5).
+- [ ] Partial refunds from our own screens, transfer reversals and dispute handling beyond recording them (Stripe phase 6).
+
 ## Security and accounts
 
 - [ ] Email verification and password reset (Phase 10, needs the email service)

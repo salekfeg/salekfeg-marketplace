@@ -5,6 +5,7 @@ import { PaymentsModule } from '../payments/payments.module.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { AdminOrdersController } from './admin-orders.controller.js';
 import { AdminOrdersService } from './admin-orders.service.js';
+import { OrderPaymentsService } from './order-payments.service.js';
 import { OrderLifecycleService } from './order-lifecycle.service.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersService } from './orders.service.js';
@@ -23,6 +24,8 @@ import { RestaurantOrdersService } from './restaurant-orders.service.js';
     OrderLifecycleService,
     RestaurantOrdersService,
     AdminOrdersService,
+    OrderPaymentsService,
   ],
+  exports: [OrderPaymentsService],
 })
 export class OrdersModule {}

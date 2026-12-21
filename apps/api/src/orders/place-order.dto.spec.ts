@@ -7,7 +7,10 @@ import { PlaceOrderDto } from './place-order.dto.js';
 // Runs the same rules as the real validation pipe in app.setup.ts.
 async function check(input: Record<string, unknown>) {
   const dto = plainToInstance(PlaceOrderDto, input);
-  const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+  const errors = await validate(dto, {
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  });
   return { dto, fields: errors.map((error) => error.property) };
 }
 
@@ -69,35 +72,47 @@ describe('PlaceOrderDto', () => {
   it.each([['not-a-uuid'], [5], [undefined]])(
     'refuses the restaurant id %j',
     async (value) => {
-      expect((await check({ ...collection, restaurantId: value })).fields).toContain(
-        'restaurantId',
-      );
+      expect(
+        (await check({ ...collection, restaurantId: value })).fields,
+      ).toContain('restaurantId');
     },
   );
 
   it.each([['PICKUP'], ['collection'], [null]])(
     'refuses the kind of order %j',
     async (value) => {
-      expect((await check({ ...collection, fulfilment: value })).fields).toContain('fulfilment');
+      expect(
+        (await check({ ...collection, fulfilment: value })).fields,
+      ).toContain('fulfilment');
     },
   );
 
   it('refuses an empty cart', async () => {
-    expect((await check({ ...collection, lines: [] })).fields).toContain('lines');
+    expect((await check({ ...collection, lines: [] })).fields).toContain(
+      'lines',
+    );
   });
 
   it('refuses a missing cart', async () => {
-    expect((await check({ ...collection, lines: undefined })).fields).toContain('lines');
+    expect((await check({ ...collection, lines: undefined })).fields).toContain(
+      'lines',
+    );
   });
 
   it('refuses more than 30 lines', async () => {
-    const lines = Array.from({ length: MAX_LINES + 1 }, () => ({ dishId, quantity: 1 }));
+    const lines = Array.from({ length: MAX_LINES + 1 }, () => ({
+      dishId,
+      quantity: 1,
+    }));
 
     expect((await check({ ...collection, lines })).fields).toContain('lines');
   });
 
   it('accepts exactly 30 lines', async () => {
-    const lines = Array.from({ length: MAX_LINES }, () => ({ dishId, quantity: 1 }));
+    const lines = Array.from({ length: MAX_LINES }, () => ({
+      dishId,
+      quantity: 1,
+    }));
 
     expect((await check({ ...collection, lines })).fields).toEqual([]);
   });
@@ -111,7 +126,9 @@ describe('PlaceOrderDto', () => {
     [{ dishId }],
     [{ dishId, quantity: 1, priceInPence: 1 }],
   ])('refuses the cart line %j', async (line) => {
-    expect((await check({ ...collection, lines: [line] })).fields).toContain('lines');
+    expect((await check({ ...collection, lines: [line] })).fields).toContain(
+      'lines',
+    );
   });
 
   it('refuses fields the customer must never send', async () => {
@@ -138,7 +155,10 @@ describe('PlaceOrderDto', () => {
   });
 
   it('trims the note', async () => {
-    const { dto, fields } = await check({ ...collection, note: '  No onions please  ' });
+    const { dto, fields } = await check({
+      ...collection,
+      note: '  No onions please  ',
+    });
 
     expect(fields).toEqual([]);
     expect(dto.note).toBe('No onions please');
@@ -152,7 +172,9 @@ describe('PlaceOrderDto', () => {
   });
 
   it('refuses a note over 300 characters', async () => {
-    expect((await check({ ...collection, note: 'a'.repeat(301) })).fields).toContain('note');
+    expect(
+      (await check({ ...collection, note: 'a'.repeat(301) })).fields,
+    ).toContain('note');
   });
 
   it('turns a blank city into nothing', async () => {
@@ -162,12 +184,17 @@ describe('PlaceOrderDto', () => {
     expect(dto.deliveryCity).toBeNull();
   });
 
-  it.each([[''], ['has space'], ['x'.repeat(101)], [undefined]])(
+  it.each([[''], ['has space'], ['x'.repeat(101)]])(
     'refuses the payment token %j',
     async (value) => {
-      expect((await check({ ...collection, paymentToken: value })).fields).toContain(
-        'paymentToken',
-      );
+      expect(
+        (await check({ ...collection, paymentToken: value })).fields,
+      ).toContain('paymentToken');
     },
   );
+
+  it('does not need a payment token, because a Stripe customer pays on the Stripe page', async () => {
+    const { paymentToken: _token, ...withoutToken } = collection;
+    expect((await check(withoutToken)).fields).not.toContain('paymentToken');
+  });
 });

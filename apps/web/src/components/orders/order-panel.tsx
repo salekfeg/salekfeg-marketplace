@@ -7,7 +7,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { formatPence } from "@/lib/format";
-import { placeOrder, quoteOrder, type Basket, type Totals } from "@/lib/orders-api";
+import { placeOrder, quoteOrder, type Basket, type PaymentMode, type Totals } from "@/lib/orders-api";
 
 type Dish = { id: string; name: string; priceInPence: number };
 
@@ -33,6 +33,7 @@ export function OrderPanel({ restaurantId, dishes, collection, delivery, paused 
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const [totals, setTotals] = useState<Totals | null>(null);
+  const [paymentMode, setPaymentMode] = useState<PaymentMode>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   // Kept while the same order is being resent, so it can never be charged twice.
@@ -78,7 +79,12 @@ export function OrderPanel({ restaurantId, dishes, collection, delivery, paused 
     }
   }
 
-  const getTotal = () => run(async () => setTotals((await quoteOrder(basket)).totals));
+  const getTotal = () =>
+    run(async () => {
+      const quote = await quoteOrder(basket);
+      setTotals(quote.totals);
+      setPaymentMode(quote.paymentMode);
+    });
 
   const pay = () =>
     run(async () => {
@@ -87,14 +93,20 @@ export function OrderPanel({ restaurantId, dishes, collection, delivery, paused 
         ...(fulfilment === "DELIVERY" ? { deliveryAddressLine: address } : {}),
         ...(phone.trim() ? { phone } : {}),
         note,
-        // The pretend provider's token. No card details and no real money.
-        paymentToken: "sim_success",
+        // The pretend provider's token. No card details and no real money. With Stripe there is
+        // no token: the customer pays on Stripe's own page.
+        ...(paymentMode === "redirect" ? {} : { paymentToken: "sim_success" }),
       };
       const body = JSON.stringify(details);
       if (attempt.current.body !== body) {
         attempt.current = { body, key: crypto.randomUUID() };
       }
-      await placeOrder({ ...details, checkoutKey: attempt.current.key });
+      const placed = await placeOrder({ ...details, checkoutKey: attempt.current.key });
+      if (placed.checkoutUrl) {
+        // Off to Stripe. The order is only placed once Stripe confirms the payment to us.
+        window.location.assign(placed.checkoutUrl);
+        return;
+      }
       router.push("/orders");
     });
 
@@ -177,7 +189,11 @@ export function OrderPanel({ restaurantId, dishes, collection, delivery, paused 
           </Link>
         ) : (
           <Button disabled={busy || basket.lines.length === 0} onClick={totals ? pay : getTotal}>
-            {busy ? "Please wait…" : totals ? "Place order (test payment)" : "See total"}
+            {busy ? "Please wait…" : totals
+                ? paymentMode === "redirect"
+                  ? "Continue to secure payment"
+                  : "Place order (test payment)"
+                : "See total"}
           </Button>
         )}
       </div>

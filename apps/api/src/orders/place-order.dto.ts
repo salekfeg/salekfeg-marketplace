@@ -116,8 +116,10 @@ export class PlaceOrderDto {
   @MaxLength(20)
   phone?: string;
 
-  // The payment provider's one-time token. Never a card number.
+  // The payment provider's one-time token. Never a card number. Only the test payment needs it:
+  // with Stripe, the customer pays on Stripe's own page instead.
+  @IsOptional()
   @IsString()
   @Matches(/^[A-Za-z0-9_-]{1,100}$/)
-  paymentToken!: string;
+  paymentToken?: string;
 }

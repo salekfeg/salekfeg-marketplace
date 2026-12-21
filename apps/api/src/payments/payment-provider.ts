@@ -30,28 +30,58 @@ export interface RefundRequest {
   amountInPence: number;
 }
 
-export type RefundFailure = 'NOT_FOUND' | 'AMOUNT_MISMATCH' | 'INVALID_AMOUNT' | 'UNAVAILABLE';
+export type RefundFailure =
+  'NOT_FOUND' | 'AMOUNT_MISMATCH' | 'INVALID_AMOUNT' | 'UNAVAILABLE';
 
 export type RefundResult =
   | { ok: true; refundReference: string }
   | { ok: false; reason: RefundFailure; message: string };
 
+// A hosted checkout page. The customer pays on the provider's own page, and the provider tells us
+// the result by a signed webhook. Nothing the browser says can mark an order as paid.
+export interface CheckoutRequest {
+  orderId: string;
+  orderReference: string;
+  // Whole pence. The customer is charged on SALEKFEG's own account for exactly this amount.
+  amountInPence: number;
+  currency: string;
+  customerEmail?: string;
+  successUrl: string;
+  cancelUrl: string;
+  // The same key always gives the same checkout, so a repeated request never makes a second one.
+  idempotencyKey: string;
+}
+
+export type CheckoutResult =
+  | { ok: true; sessionId: string; url: string }
+  | { ok: false; reason: 'UNAVAILABLE'; message: string };
+
 export interface PaymentProvider {
   readonly name: string;
+  // 'token': the browser sends a one-time token and we charge at once (the simulator).
+  // 'redirect': the customer is sent to a hosted page and a webhook confirms the payment.
+  readonly mode: 'token' | 'redirect';
+  // Real providers pay restaurants out later, so the restaurant must be ready to be paid.
+  readonly requiresPayoutReadyRestaurant: boolean;
   charge(request: ChargeRequest): Promise<ChargeResult>;
   refund(request: RefundRequest): Promise<RefundResult>;
+  createCheckout?(request: CheckoutRequest): Promise<CheckoutResult>;
 }
 
 export type ProviderChoice =
-  | { ok: true; name: 'simulated' }
-  | { ok: false; reason: 'NOT_CONFIGURED' | 'SIMULATOR_IN_PRODUCTION' | 'UNKNOWN_PROVIDER' };
+  | { ok: true; name: 'simulated' | 'stripe' }
+  | {
+      ok: false;
+      reason: 'NOT_CONFIGURED' | 'SIMULATOR_IN_PRODUCTION' | 'UNKNOWN_PROVIDER';
+    };
 
 // Decides which payment provider the API may use. The simulator always succeeds with a test word,
 // so it must NEVER run in production: it would hand out free food. In production a real provider
-// must be named. Only the simulator exists today, so anything else is refused.
+// must be named: 'stripe' needs STRIPE_SECRET_KEY. Anything else is refused.
 export function chooseProvider(env: {
   NODE_ENV?: string;
   PAYMENT_PROVIDER?: string;
+  STRIPE_SECRET_KEY?: string;
 }): ProviderChoice {
   const production = env.NODE_ENV === 'production';
   const wanted = env.PAYMENT_PROVIDER?.trim().toLowerCase() ?? '';
@@ -62,6 +92,11 @@ export function chooseProvider(env: {
     return production
       ? { ok: false, reason: 'SIMULATOR_IN_PRODUCTION' }
       : { ok: true, name: 'simulated' };
+  }
+  if (name === 'stripe') {
+    return env.STRIPE_SECRET_KEY?.trim()
+      ? { ok: true, name: 'stripe' }
+      : { ok: false, reason: 'NOT_CONFIGURED' };
   }
   return { ok: false, reason: 'UNKNOWN_PROVIDER' };
 }

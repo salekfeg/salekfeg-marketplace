@@ -21,10 +21,14 @@ export type Order = {
   statusLabel: string;
   statusReason: string | null;
   totals: Totals;
+  // Only when the customer must pay on a hosted page (Stripe).
+  checkoutUrl?: string;
 };
 
+export type PaymentMode = "token" | "redirect" | null;
+
 export const quoteOrder = (basket: Basket) =>
-  apiRequest<{ totals: Totals }>("/orders/quote", { method: "POST", body: basket });
+  apiRequest<{ totals: Totals; paymentMode: PaymentMode }>("/orders/quote", { method: "POST", body: basket });
 
 export const placeOrder = (body: Record<string, unknown>) =>
   apiRequest<Order>("/orders", { method: "POST", body });

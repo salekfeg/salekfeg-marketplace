@@ -12,18 +12,25 @@ export function MyOrders() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
+  const [returned, setReturned] = useState<string | null>(null);
 
   // Reloads every 30 seconds so status changes appear.
   useEffect(() => {
     if (status !== "authenticated") return;
     let stopped = false;
+    // Coming back from the payment page: check more often until the payment shows up.
+    const payment = new URLSearchParams(window.location.search).get("payment");
     const load = () =>
       listOrders().then(
-        (next) => !stopped && setOrders(next),
+        (next) => {
+          if (stopped) return;
+          setOrders(next);
+          setReturned(payment);
+        },
         () => !stopped && setError("We could not load your orders. Please try again."),
       );
     void load();
-    const timer = setInterval(load, 30_000);
+    const timer = setInterval(load, payment === "success" ? 5_000 : 30_000);
     return () => {
       stopped = true;
       clearInterval(timer);
@@ -47,6 +54,16 @@ export function MyOrders() {
 
   return (
     <>
+      {returned === "success" ? (
+        <p role="status" className="mb-4 text-sm font-semibold">
+          Thank you. We are confirming your payment. This page updates by itself.
+        </p>
+      ) : null}
+      {returned === "cancelled" ? (
+        <p role="status" className="mb-4 text-sm font-semibold">
+          Payment was cancelled, so no order was placed.
+        </p>
+      ) : null}
       {error ? <p role="alert" className="mb-4 text-sm text-destructive">{error}</p> : null}
       {orders === null ? (
         <p>Loading…</p>

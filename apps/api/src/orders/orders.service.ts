@@ -16,6 +16,8 @@ import {
   effectiveCommissionBasisPoints,
   isSupportedCurrency,
 } from '../payments/money.js';
+import { canReceiveTransfers } from '../payments/connect-gateway.js';
+import { COMMISSION_POLICY_VERSION } from '../payments/money.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   buildOrder,
@@ -71,7 +73,11 @@ const isDuplicate = (error: unknown) =>
   (error as { code?: unknown }).code === 'P2002';
 
 type Attempt = {
+  id: string;
   reference: string;
+  status: OrderStatus;
+  totalInPence: number;
+  currency: string;
   paymentStatus: PaymentStatus;
   placedAt: Date | null;
 };
@@ -119,12 +125,25 @@ export class OrdersService {
 
     const { built, restaurant } = await this.price(dto);
 
+    // A token payment needs the browser's one-time token. A hosted checkout does not.
+    if (payments.mode === 'token' && !dto.paymentToken) {
+      throw refusal(
+        400,
+        'PAYMENT_TOKEN_REQUIRED',
+        'A payment token is required.',
+      );
+    }
+
     // Saved BEFORE charging, so there is never a payment without an order to find it by.
     const saved = await this.savePending(
       user.id,
       dto,
       built.order,
-      { id: restaurant.id, name: restaurant.name, currency: restaurant.currency },
+      {
+        id: restaurant.id,
+        name: restaurant.name,
+        currency: restaurant.currency,
+      },
       { name: contact.name, phone: contact.phone },
       payments.name,
     );
@@ -132,12 +151,23 @@ export class OrdersService {
     if ('earlier' in saved) return this.repeatAnswer(user, saved.earlier);
     const amountInPence = built.order.totals.totalInPence;
 
+    // Hosted checkout: the customer pays on the provider's page, and only a verified webhook can
+    // place the order. Nothing the browser says can.
+    if (payments.mode === 'redirect') {
+      return this.startCheckout(user, {
+        id: saved.id,
+        reference: saved.reference,
+        totalInPence: amountInPence,
+        currency: restaurant.currency,
+      });
+    }
+
     let charge;
     try {
       charge = await payments.charge({
         amountInPence,
         orderReference: saved.reference,
-        paymentToken: dto.paymentToken,
+        paymentToken: dto.paymentToken!,
       });
     } catch (error) {
       // We do not know whether money moved, so the order stays PENDING_PAYMENT to be checked.
@@ -182,16 +212,87 @@ export class OrdersService {
     return this.findOne(user, saved.reference);
   }
 
+  // Makes (or, for a repeated request, finds again) the hosted checkout for an unpaid order.
+  private async startCheckout(
+    user: AuthenticatedUser,
+    order: {
+      id: string;
+      reference: string;
+      totalInPence: number;
+      currency: string;
+    },
+  ) {
+    const payments = this.payments;
+    if (!payments?.createCheckout) {
+      throw refusal(503, 'PAYMENTS_UNAVAILABLE', PAYMENTS_UNAVAILABLE_MESSAGE);
+    }
+    const account = await this.prisma.user.findUnique({
+      where: { id: user.id },
+      select: { email: true },
+    });
+    const origin = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
+    const checkout = await payments.createCheckout({
+      orderId: order.id,
+      orderReference: order.reference,
+      amountInPence: order.totalInPence,
+      currency: order.currency,
+      customerEmail: account?.email,
+      successUrl: `${origin}/orders?payment=success`,
+      cancelUrl: `${origin}/orders?payment=cancelled`,
+      idempotencyKey: `checkout-${order.id}`,
+    });
+    if (!checkout.ok) {
+      // The order stays PENDING_PAYMENT. Trying again reuses it, and a clean-up cancels it later.
+      this.logger.error(
+        `Could not start checkout for ${order.reference}: ${checkout.message}`,
+      );
+      throw refusal(503, 'PAYMENT_UNAVAILABLE', PAYMENTS_UNAVAILABLE_MESSAGE);
+    }
+
+    try {
+      await this.prisma.payment.create({
+        data: {
+          orderId: order.id,
+          stripeCheckoutSessionId: checkout.sessionId,
+          amountInPence: order.totalInPence,
+          currency: order.currency,
+        },
+      });
+    } catch (error) {
+      // A repeated request already recorded this checkout.
+      if (!isDuplicate(error)) throw error;
+    }
+    return {
+      ...(await this.findOne(user, order.reference)),
+      checkoutUrl: checkout.url,
+    };
+  }
+
   private findAttempt(customerId: string, checkoutKey: string) {
     return this.prisma.order.findFirst({
       where: { customerId, checkoutKey },
-      select: { reference: true, paymentStatus: true, placedAt: true },
+      select: {
+        id: true,
+        reference: true,
+        status: true,
+        totalInPence: true,
+        currency: true,
+        paymentStatus: true,
+        placedAt: true,
+      },
     });
   }
 
   // What to say when a checkout attempt is sent again. It never charges.
-  private repeatAnswer(user: AuthenticatedUser, earlier: Attempt) {
+  private async repeatAnswer(user: AuthenticatedUser, earlier: Attempt) {
     if (earlier.placedAt) return this.findOne(user, earlier.reference);
+    // Still waiting for the customer to pay on the hosted page: give back the same checkout.
+    if (
+      earlier.status === OrderStatus.PENDING_PAYMENT &&
+      this.payments?.mode === 'redirect'
+    ) {
+      return this.startCheckout(user, earlier);
+    }
     if (earlier.paymentStatus === PaymentStatus.FAILED) {
       throw refusal(402, 'DECLINED', ORDER_ATTEMPT_DECLINED_MESSAGE);
     }
@@ -218,6 +319,8 @@ export class OrdersService {
     return {
       totals: toQuoteTotals(built.order.totals),
       lines: built.order.lines.length,
+      // How the customer will pay: 'redirect' means a hosted payment page.
+      paymentMode: this.payments?.mode ?? null,
     };
   }
 
@@ -237,6 +340,10 @@ export class OrdersService {
         prepTimeMinutes: true,
         commissionBasisPoints: true,
         currency: true,
+        stripeConnectedAccountId: true,
+        stripeAccountStatus: true,
+        commissionPolicyVersion: true,
+        commissionAcceptedBasisPoints: true,
       },
     });
     if (!restaurant) {
@@ -248,7 +355,11 @@ export class OrdersService {
     }
 
     if (!isSupportedCurrency(restaurant.currency)) {
-      throw refusal(404, 'RESTAURANT_UNAVAILABLE', 'This restaurant is not taking orders.');
+      throw refusal(
+        404,
+        'RESTAURANT_UNAVAILABLE',
+        'This restaurant is not taking orders.',
+      );
     }
 
     const [openingPeriods, dishes, settings] = await Promise.all([
@@ -265,17 +376,34 @@ export class OrdersService {
       this.prisma.platformSettings.findUnique({ where: { id: 'default' } }),
     ]);
 
+    // The restaurant's own rate first, then the platform's, then 10%.
+    const commissionBasisPoints = effectiveCommissionBasisPoints(
+      restaurant.commissionBasisPoints,
+      settings?.commissionBasisPoints,
+    );
+
+    // With a real payment provider the restaurant must be able to be paid before anyone orders:
+    // it has agreed to the commission it pays today, and its payout account is fully active.
+    if (this.payments?.requiresPayoutReadyRestaurant) {
+      const agreed =
+        restaurant.commissionPolicyVersion === COMMISSION_POLICY_VERSION &&
+        restaurant.commissionAcceptedBasisPoints === commissionBasisPoints;
+      if (!agreed || !canReceiveTransfers(restaurant)) {
+        throw refusal(
+          404,
+          'RESTAURANT_UNAVAILABLE',
+          'This restaurant is not taking online orders yet.',
+        );
+      }
+    }
+
     const now = new Date();
     const built = buildOrder({
       restaurant,
       openingPeriods,
       dishes,
       platform: {
-        // The restaurant's own rate first, then the platform's, then 10%.
-        commissionBasisPoints: effectiveCommissionBasisPoints(
-          restaurant.commissionBasisPoints,
-          settings?.commissionBasisPoints,
-        ),
+        commissionBasisPoints,
         serviceFeeInPence: settings?.serviceFeeInPence ?? 0,
       },
       request: {

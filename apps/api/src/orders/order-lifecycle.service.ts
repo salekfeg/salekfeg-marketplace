@@ -22,6 +22,7 @@ export const EXPIRY_CHECK_MS = 30_000;
 export const EXPIRED_REASON =
   'The restaurant did not accept the order in time.';
 const BATCH = 50;
+const STALE_UNPAID_MS = 60 * 60_000;
 
 // What is needed to move an order and give the money back.
 export const movableOrderSelect = {
@@ -122,10 +123,35 @@ export class OrderLifecycleService implements OnModuleInit, OnModuleDestroy {
         where: { id: order.id, paymentStatus: PaymentStatus.PAID },
         data: { paymentStatus: PaymentStatus.REFUNDED },
       });
+      await this.prisma.payment.updateMany({
+        where: { orderId: order.id, status: 'SUCCEEDED' },
+        data: { status: 'REFUNDED', refundedInPence: order.totalInPence },
+      });
     } catch (error) {
       this.logger.error(
         `Refund still owed for order ${order.reference}: ${error instanceof Error ? error.message : String(error)}`,
       );
+    }
+  }
+
+  // Gives back a payment that belongs to no order we can use, such as a second payment for an
+  // order that is already paid. Returns true when the provider refunded it.
+  async refundPaymentIntent(
+    paymentReference: string,
+    amountInPence: number,
+  ): Promise<boolean> {
+    try {
+      if (!this.payments) return false;
+      const result = await this.payments.refund({
+        paymentReference,
+        amountInPence,
+      });
+      return result.ok;
+    } catch (error) {
+      this.logger.error(
+        `Refund of ${paymentReference} failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return false;
     }
   }
 
@@ -144,6 +170,22 @@ export class OrderLifecycleService implements OnModuleInit, OnModuleDestroy {
           to: OrderStatus.EXPIRED,
           actorId: null,
           reason: EXPIRED_REASON,
+        });
+      }
+
+      // A hosted checkout lasts 30 minutes. An unpaid order older than an hour will never be paid.
+      if (this.payments?.mode === 'redirect') {
+        const unpaid = new Date(now.getTime() - STALE_UNPAID_MS);
+        await this.prisma.order.updateMany({
+          where: {
+            status: OrderStatus.PENDING_PAYMENT,
+            createdAt: { lte: unpaid },
+          },
+          data: {
+            status: OrderStatus.CANCELLED,
+            paymentStatus: PaymentStatus.FAILED,
+            statusReason: 'Payment was not completed.',
+          },
         });
       }
 

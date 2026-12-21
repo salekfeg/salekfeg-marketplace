@@ -54,6 +54,7 @@ const prismaMock = {
       return { count: found.length };
     },
   },
+  payment: { updateMany: async () => ({ count: 0 }) },
   auditLog: { create: async () => ({}) },
   $transaction: async (work: (tx: unknown) => Promise<unknown>) =>
     work(prismaMock),

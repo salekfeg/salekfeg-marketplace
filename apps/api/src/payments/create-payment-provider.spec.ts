@@ -22,7 +22,10 @@ describe('createPaymentProvider', () => {
   });
 
   it('never gives the simulator in production, even when it is asked for', () => {
-    const setup = createPaymentProvider({ NODE_ENV: 'production', PAYMENT_PROVIDER: 'simulated' });
+    const setup = createPaymentProvider({
+      NODE_ENV: 'production',
+      PAYMENT_PROVIDER: 'simulated',
+    });
 
     expect(setup.provider).toBeNull();
     expect('problem' in setup && setup.problem).toContain('refused');
@@ -30,7 +33,10 @@ describe('createPaymentProvider', () => {
 
   it('gives no provider for one we have not built, in any environment', () => {
     for (const NODE_ENV of ['development', 'production']) {
-      const setup = createPaymentProvider({ NODE_ENV, PAYMENT_PROVIDER: 'stripe' });
+      const setup = createPaymentProvider({
+        NODE_ENV,
+        PAYMENT_PROVIDER: 'paypal',
+      });
 
       expect(setup.provider).toBeNull();
       expect('problem' in setup && setup.problem).toContain('not supported');
@@ -55,5 +61,16 @@ describe('createPaymentProvider', () => {
     const second = createPaymentProvider({ NODE_ENV: 'development' }).provider;
 
     expect(first).not.toBe(second);
+  });
+
+  it('builds the Stripe provider, which sends customers to a hosted page', () => {
+    const setup = createPaymentProvider({
+      NODE_ENV: 'production',
+      PAYMENT_PROVIDER: 'stripe',
+      STRIPE_SECRET_KEY: 'sk_test_x',
+    });
+    expect(setup.provider?.name).toBe('stripe');
+    expect(setup.provider?.mode).toBe('redirect');
+    expect(setup.provider?.requiresPayoutReadyRestaurant).toBe(true);
   });
 });
