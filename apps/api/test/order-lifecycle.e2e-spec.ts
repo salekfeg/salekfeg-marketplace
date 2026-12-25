@@ -199,4 +199,49 @@ describe('Order moves (e2e)', () => {
     await app.get(OrderLifecycleService).sweep();
     expect(orders[0].paymentStatus).toBe('REFUNDED');
   });
+
+  it('makes a completed order ready for payout approval after 48 hours with no complaint', async () => {
+    const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
+    const base = {
+      status: 'COMPLETED',
+      paymentStatus: 'PAID',
+      payoutStatus: 'NOT_ELIGIBLE',
+      problemReportedAt: null,
+    };
+    orders = [
+      {
+        ...orders[0],
+        ...base,
+        id: 'old',
+        reference: 'SF-OLDOLDOL',
+        completedAt: hoursAgo(49),
+      },
+      {
+        ...orders[0],
+        ...base,
+        id: 'new',
+        reference: 'SF-NEWNEWNE',
+        completedAt: hoursAgo(47),
+      },
+      {
+        ...orders[0],
+        ...base,
+        id: 'bad',
+        reference: 'SF-BADBADBA',
+        completedAt: hoursAgo(60),
+        problemReportedAt: new Date(),
+      },
+    ];
+    await app.get(OrderLifecycleService).sweep();
+    expect(orders.map((o) => [o.id, o.payoutStatus])).toEqual([
+      ['old', 'ELIGIBLE'],
+      ['new', 'NOT_ELIGIBLE'],
+      ['bad', 'NOT_ELIGIBLE'],
+    ]);
+  });
+
+  it('never pays out an order that ends cancelled, rejected or expired', async () => {
+    await move('REJECTED', { reason: 'Out of rice' }).expect(201);
+    expect(orders[0].payoutStatus).toBe('CANCELLED');
+  });
 });

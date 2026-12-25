@@ -24,6 +24,8 @@ const row = (over: Partial<CustomerOrderRow> = {}): CustomerOrderRow => ({
   placedAt: placed,
   estimatedReadyAt: ready,
   completedAt: null,
+  customerConfirmedAt: null,
+  problemReportedAt: null,
   createdAt: placed,
   items: [
     {
@@ -60,6 +62,8 @@ describe('toOrderView', () => {
       placedAt: placed,
       estimatedReadyAt: ready,
       completedAt: null,
+      receivedConfirmedAt: null,
+      problemReportedAt: null,
       createdAt: placed,
       items: [
         {

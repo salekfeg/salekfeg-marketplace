@@ -9,8 +9,10 @@ import { AuditService } from '../audit/audit.service.js';
 import {
   OrderStatus,
   PaymentStatus,
+  PayoutStatus,
   type Prisma,
 } from '../generated/prisma/client.js';
+import { PAYOUT_WAIT_HOURS } from '../payments/money.js';
 import {
   PAYMENT_PROVIDER,
   type PaymentProvider,
@@ -22,6 +24,11 @@ export const EXPIRY_CHECK_MS = 30_000;
 export const EXPIRED_REASON =
   'The restaurant did not accept the order in time.';
 const BATCH = 50;
+const NEVER_PAID_OUT: OrderStatus[] = [
+  OrderStatus.CANCELLED,
+  OrderStatus.REJECTED,
+  OrderStatus.EXPIRED,
+];
 const STALE_UNPAID_MS = 60 * 60_000;
 
 // What is needed to move an order and give the money back.
@@ -86,6 +93,10 @@ export class OrderLifecycleService implements OnModuleInit, OnModuleDestroy {
           ...move.data,
           status: move.to,
           statusReason: move.reason ?? null,
+          // An order that ends without being completed is never paid out.
+          ...(NEVER_PAID_OUT.includes(move.to)
+            ? { payoutStatus: PayoutStatus.CANCELLED }
+            : {}),
         },
       });
       if (count !== 1) return false;
@@ -155,6 +166,42 @@ export class OrderLifecycleService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  // A completed, paid order the customer has neither confirmed nor complained about becomes ready
+  // for payout approval after the waiting time. Staff still approve it.
+  private async makeOldCompletedOrdersEligible(now: Date) {
+    const before = new Date(now.getTime() - PAYOUT_WAIT_HOURS * 3_600_000);
+    const waiting = await this.prisma.order.findMany({
+      where: {
+        status: OrderStatus.COMPLETED,
+        paymentStatus: PaymentStatus.PAID,
+        payoutStatus: PayoutStatus.NOT_ELIGIBLE,
+        problemReportedAt: null,
+        completedAt: { lte: before },
+      },
+      select: { id: true, reference: true },
+      take: BATCH,
+    });
+    for (const order of waiting) {
+      const { count } = await this.prisma.order.updateMany({
+        where: {
+          id: order.id,
+          payoutStatus: PayoutStatus.NOT_ELIGIBLE,
+          problemReportedAt: null,
+        },
+        data: { payoutStatus: PayoutStatus.ELIGIBLE },
+      });
+      if (count === 1) {
+        await this.audit.record({
+          actorId: null,
+          action: 'payout.eligible',
+          targetType: 'order',
+          targetId: order.id,
+          metadata: { reference: order.reference, by: 'waiting_time' },
+        });
+      }
+    }
+  }
+
   // Expires orders nobody accepted, then retries refunds that are still owed.
   async sweep(now = new Date()): Promise<void> {
     if (this.busy) return;
@@ -188,6 +235,8 @@ export class OrderLifecycleService implements OnModuleInit, OnModuleDestroy {
           },
         });
       }
+
+      await this.makeOldCompletedOrdersEligible(now);
 
       const owed = await this.prisma.order.findMany({
         where: {

@@ -1,6 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
-import { OrderStatus, PaymentStatus } from '../generated/prisma/client.js';
+import {
+  OrderStatus,
+  PaymentStatus,
+  PayoutStatus,
+} from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { orderDeadlines } from './order-builder.js';
 import {
@@ -210,6 +214,24 @@ export class OrderPaymentsService {
       `DISPUTE ${disputeId} opened on payment ${paymentIntentId}`,
     );
     if (!payment) return;
+    // Until staff settle it, the restaurant cannot be paid for this order.
+    await this.prisma.order.updateMany({
+      where: {
+        id: payment.orderId,
+        payoutStatus: {
+          in: [
+            PayoutStatus.NOT_ELIGIBLE,
+            PayoutStatus.ELIGIBLE,
+            PayoutStatus.FAILED,
+          ],
+        },
+      },
+      data: {
+        problemReportedAt: new Date(),
+        problemNote: 'A payment dispute was opened.',
+        payoutStatus: PayoutStatus.NOT_ELIGIBLE,
+      },
+    });
     await this.audit.record({
       actorId: null,
       action: 'payment.dispute_opened',

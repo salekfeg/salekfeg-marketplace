@@ -123,3 +123,10 @@ export class PlaceOrderDto {
   @Matches(/^[A-Za-z0-9_-]{1,100}$/)
   paymentToken?: string;
 }
+
+export class ReportProblemDto {
+  @Transform(trimText)
+  @IsString()
+  @Length(3, 500)
+  note!: string;
+}

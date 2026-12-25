@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { WebhookProcessingStatus } from '../../generated/prisma/client.js';
 import { OrderPaymentsService } from '../../orders/order-payments.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { PayoutReconciliationService } from '../../payouts/payout-reconciliation.service.js';
 import { RestaurantPaymentsService } from '../restaurant-payments.service.js';
 
 export type WebhookSource = 'platform' | 'connect';
@@ -27,6 +28,7 @@ export class StripeWebhookService {
     private readonly prisma: PrismaService,
     private readonly orderPayments: OrderPaymentsService,
     private readonly restaurantPayments: RestaurantPaymentsService,
+    private readonly payouts: PayoutReconciliationService,
   ) {}
 
   async receive(
@@ -176,9 +178,21 @@ export class StripeWebhookService {
       case 'account.updated': {
         return this.restaurantPayments.syncAccount(event.data.object.id);
       }
+      case 'transfer.created': {
+        const transfer = event.data.object;
+        return this.payouts.transferCreated(
+          transfer.id,
+          transfer.metadata?.orderId,
+        );
+      }
+      case 'transfer.reversed': {
+        return this.payouts.transferReversed(event.data.object.id);
+      }
+      case 'payout.failed': {
+        return this.payouts.bankPayoutFailed(event.account);
+      }
       default:
-        // Transfer and payout events are recorded for the audit trail. They are acted on in a
-        // later phase, when transfers exist.
+        // Anything else is recorded for the audit trail and not acted on.
         return false;
     }
   }

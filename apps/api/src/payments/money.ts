@@ -5,6 +5,10 @@
 // and every restaurant is asked to agree again.
 export const COMMISSION_POLICY_VERSION = '2026-12-v1';
 
+// After a restaurant marks an order completed, the customer has this long to confirm or report a
+// problem. If they do neither and nothing is wrong, the order becomes ready for payout approval.
+export const PAYOUT_WAIT_HOURS = 48;
+
 // The platform rate when neither the restaurant nor the platform settings say otherwise: 10%.
 export const DEFAULT_COMMISSION_BASIS_POINTS = 1000;
 

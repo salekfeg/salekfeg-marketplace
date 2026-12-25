@@ -27,6 +27,7 @@ let restaurants: Row[] = [];
 let audits: Row[] = [];
 let refundCalls: { paymentReference: string; amountInPence: number }[] = [];
 let accountFacts: Row = {};
+let transfers: Row[] = [];
 
 const matches = (row: Row, where: Row = {}) =>
   Object.entries(where).every(([key, value]) => {
@@ -104,6 +105,25 @@ const prismaMock = {
     update: async ({ where, data }: { where: Row; data: Row }) =>
       Object.assign(
         payments.find((p) => p.id === where.id)!,
+        data,
+      ),
+  },
+  transfer: {
+    findUnique: async ({ where }: { where: Row }) =>
+      transfers.find((t) => t.stripeTransferId === where.stripeTransferId) ??
+      null,
+    findFirst: async ({ where }: { where: Row }) =>
+      transfers.find(
+        (t) => t.orderId === where.orderId && t.status === where.status,
+      ) ?? null,
+    updateMany: async ({ where, data }: { where: Row; data: Row }) => {
+      const found = transfers.filter((t) => matches(t, where));
+      found.forEach((t) => Object.assign(t, data));
+      return { count: found.length };
+    },
+    update: async ({ where, data }: { where: Row; data: Row }) =>
+      Object.assign(
+        transfers.find((t) => t.id === where.id)!,
         data,
       ),
   },
@@ -189,6 +209,7 @@ describe('Stripe webhooks (e2e)', () => {
       },
     ];
     webhooks = [];
+    transfers = [];
     audits = [];
     refundCalls = [];
     restaurants = [
@@ -260,7 +281,7 @@ describe('Stripe webhooks (e2e)', () => {
         path: '/webhooks/stripe/connect',
       }).expect(400);
       await deliver(
-        { id: 'evt_c1', type: 'transfer.created', data: { object: {} } },
+        { id: 'evt_c1', type: 'customer.created', data: { object: {} } },
         { path: '/webhooks/stripe/connect', secret: CONNECT_SECRET },
       ).expect(200);
     });
@@ -475,13 +496,106 @@ describe('Stripe webhooks (e2e)', () => {
     it('records events it does not act on, and answers 200', async () => {
       await deliver({
         id: 'evt_1',
-        type: 'transfer.created',
-        data: { object: { id: 'tr_1' } },
+        type: 'customer.created',
+        data: { object: { id: 'cus_1' } },
       }).expect(200);
       expect(webhooks[0]).toMatchObject({
-        eventType: 'transfer.created',
+        eventType: 'customer.created',
         processingStatus: 'IGNORED',
       });
+    });
+  });
+
+  describe('transfers', () => {
+    beforeEach(() => {
+      orders[0].status = 'COMPLETED';
+      orders[0].paymentStatus = 'PAID';
+      orders[0].payoutStatus = 'APPROVED';
+    });
+
+    it('finishes a transfer we asked for but never heard back about', async () => {
+      transfers = [
+        { id: 't1', orderId: 'o1', status: 'PENDING', stripeTransferId: null },
+      ];
+      await deliver({
+        id: 'evt_1',
+        type: 'transfer.created',
+        data: { object: { id: 'tr_1', metadata: { orderId: 'o1' } } },
+      }).expect(200);
+      expect(transfers[0]).toMatchObject({
+        status: 'SUCCEEDED',
+        stripeTransferId: 'tr_1',
+      });
+      expect(orders[0].payoutStatus).toBe('TRANSFERRED');
+    });
+
+    it('leaves a transfer we already recorded alone', async () => {
+      transfers = [
+        {
+          id: 't1',
+          orderId: 'o1',
+          status: 'SUCCEEDED',
+          stripeTransferId: 'tr_1',
+        },
+      ];
+      orders[0].payoutStatus = 'TRANSFERRED';
+      await deliver({
+        id: 'evt_1',
+        type: 'transfer.created',
+        data: { object: { id: 'tr_1', metadata: { orderId: 'o1' } } },
+      }).expect(200);
+      expect(audits).toHaveLength(0);
+    });
+
+    it('marks the payout as not done when Stripe reverses the transfer', async () => {
+      transfers = [
+        {
+          id: 't1',
+          orderId: 'o1',
+          status: 'SUCCEEDED',
+          stripeTransferId: 'tr_1',
+        },
+      ];
+      orders[0].payoutStatus = 'TRANSFERRED';
+      await deliver({
+        id: 'evt_1',
+        type: 'transfer.reversed',
+        data: { object: { id: 'tr_1' } },
+      }).expect(200);
+      expect(transfers[0].status).toBe('REVERSED');
+      expect(orders[0].payoutStatus).toBe('FAILED');
+      expect(audits.map((a) => a.action)).toContain('payout.transfer_reversed');
+    });
+
+    it('holds the payout when a customer opens a dispute', async () => {
+      orders[0].payoutStatus = 'ELIGIBLE';
+      payments[0] = {
+        ...payments[0],
+        status: 'SUCCEEDED',
+        stripePaymentIntentId: 'pi_1',
+      };
+      await deliver({
+        id: 'evt_1',
+        type: 'charge.dispute.created',
+        data: { object: { id: 'dp_1', payment_intent: 'pi_1' } },
+      }).expect(200);
+      expect(orders[0]).toMatchObject({ payoutStatus: 'NOT_ELIGIBLE' });
+      expect(orders[0].problemReportedAt).toBeInstanceOf(Date);
+    });
+
+    it('records a failed bank payout for a restaurant', async () => {
+      await deliver(
+        {
+          id: 'evt_1',
+          type: 'payout.failed',
+          account: 'acct_1',
+          data: { object: { id: 'po_1' } },
+        },
+        { path: '/webhooks/stripe/connect', secret: CONNECT_SECRET },
+      ).expect(200);
+      expect(audits.map((a) => a.action)).toContain(
+        'restaurant.bank_payout_failed',
+      );
     });
   });
 });

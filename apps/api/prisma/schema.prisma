@@ -361,6 +361,8 @@ model Order {
   restaurantEarningsInPence Int          @default(0)
   payoutStatus              PayoutStatus @default(NOT_ELIGIBLE)
   customerConfirmedAt       DateTime? // when the customer said the food arrived
+  problemReportedAt         DateTime? // the customer reported a problem, or a payment dispute opened
+  problemNote               String? // while this is set, the restaurant cannot be paid for the order
 
   payments        Payment[]
   transfers       Transfer[]
@@ -368,6 +370,7 @@ model Order {
 
   @@unique([customerId, checkoutKey])
   @@index([customerId, createdAt])
+  @@index([payoutStatus, status])
   @@index([restaurantId, status, createdAt])
   @@index([status, expiresAt])
   @@map("orders")

@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { AdminBookings } from "@/components/admin/admin-bookings";
 import { AdminChefs } from "@/components/admin/admin-chefs";
+import { AdminPayouts } from "@/components/admin/admin-payouts";
 import { AdminOrders } from "@/components/admin/admin-orders";
 import { AdminRestaurants } from "@/components/admin/admin-restaurants";
 import { Button } from "@/components/ui/button";
 
-type Section = "restaurants" | "chefs" | "orders" | "bookings";
+type Section = "restaurants" | "chefs" | "orders" | "payouts" | "bookings";
 
 // Switches between the restaurant and home chef review lists. Only one is shown at a time.
 export function AdminDashboard() {
@@ -45,6 +46,15 @@ export function AdminDashboard() {
         </Button>
         <Button
           type="button"
+          variant={section === "payouts" ? "default" : "outline"}
+          aria-pressed={section === "payouts"}
+          onClick={() => setSection("payouts")}
+          className="h-11 rounded-full px-6"
+        >
+          Payouts
+        </Button>
+        <Button
+          type="button"
           variant={section === "bookings" ? "default" : "outline"}
           aria-pressed={section === "bookings"}
           onClick={() => setSection("bookings")}
@@ -57,6 +67,7 @@ export function AdminDashboard() {
       {section === "restaurants" ? <AdminRestaurants /> : null}
       {section === "chefs" ? <AdminChefs /> : null}
       {section === "orders" ? <AdminOrders /> : null}
+      {section === "payouts" ? <AdminPayouts /> : null}
       {section === "bookings" ? <AdminBookings /> : null}
     </div>
   );

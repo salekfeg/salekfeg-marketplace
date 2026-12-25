@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { formatPence } from "@/lib/format";
-import { cancelOrder, listOrders, type Order } from "@/lib/orders-api";
+import { cancelOrder, confirmReceived, listOrders, reportProblem, type Order } from "@/lib/orders-api";
 
 export function MyOrders() {
   const { status } = useAuth();
@@ -48,6 +48,28 @@ export function MyOrders() {
     setVersion((v) => v + 1);
   }
 
+  async function received(reference: string) {
+    setError("");
+    try {
+      await confirmReceived(reference);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Something went wrong.");
+    }
+    setVersion((v) => v + 1);
+  }
+
+  async function problem(reference: string) {
+    const note = window.prompt("What went wrong? Our team will look into it.")?.trim();
+    if (!note) return;
+    setError("");
+    try {
+      await reportProblem(reference, note);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Something went wrong.");
+    }
+    setVersion((v) => v + 1);
+  }
+
   if (status === "anonymous") {
     return <Link href="/login" className="underline">Log in to see your orders</Link>;
   }
@@ -78,6 +100,18 @@ export function MyOrders() {
                 {order.reference} · {formatPence(order.totals.totalInPence)} · {order.statusLabel}
               </p>
               {order.statusReason ? <p className="text-sm">{order.statusReason}</p> : null}
+              {order.status === "COMPLETED" && order.receivedConfirmedAt ? (
+                <p className="mt-1 text-sm">Thank you for confirming you received this order.</p>
+              ) : null}
+              {order.status === "COMPLETED" && order.problemReportedAt ? (
+                <p className="mt-1 text-sm">You reported a problem. Our team will be in touch.</p>
+              ) : null}
+              {order.status === "COMPLETED" && !order.receivedConfirmedAt && !order.problemReportedAt ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button onClick={() => received(order.reference)}>I received my order</Button>
+                  <Button onClick={() => problem(order.reference)}>Report a problem</Button>
+                </div>
+              ) : null}
               {order.status === "PLACED" ? (
                 <Button className="mt-2" onClick={() => cancel(order.reference)}>Cancel order</Button>
               ) : null}

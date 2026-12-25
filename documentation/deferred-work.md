@@ -104,7 +104,10 @@ Tick an item only after it is built AND tested. Add new items as they come up.
 
 - [ ] Stripe webhooks: restaurant account changes arrive from Stripe as "thin" Accounts v2 events on a separate event destination. We handle the older `account.updated` event and the status refresh button, but not the v2 events yet.
 - [ ] Orders still "Waiting for payment" have no Resume payment button in My orders. The customer can start again from the restaurant page, which reuses the same checkout.
-- [ ] Transfers, payout approval, customer delivery confirmation and the payments admin dashboard (Stripe phases 4 and 5).
+- [x] Transfers, payout approval and customer delivery confirmation (Stripe phase 4).
+- [ ] Payments admin dashboard with totals (payments collected, commissions, pending payouts, refunds, disputes) and a "Resume payment" button for customers (Stripe phase 5).
+- [ ] Payout approval is allowed for any administrator. A separate "payout approver" role could be added so that not every administrator can send money.
+- [ ] Refunding an order AFTER the restaurant has been paid needs a transfer reversal (Stripe phase 6). Today the admin cancel only works before an order is completed.
 - [ ] Partial refunds from our own screens, transfer reversals and dispute handling beyond recording them (Stripe phase 6).
 
 ## Security and accounts

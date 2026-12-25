@@ -27,6 +27,8 @@ export const customerOrderSelect = {
   placedAt: true,
   estimatedReadyAt: true,
   completedAt: true,
+  customerConfirmedAt: true,
+  problemReportedAt: true,
   createdAt: true,
   items: {
     select: {
@@ -60,6 +62,8 @@ export interface CustomerOrderRow {
   placedAt: Date | null;
   estimatedReadyAt: Date | null;
   completedAt: Date | null;
+  customerConfirmedAt: Date | null;
+  problemReportedAt: Date | null;
   createdAt: Date;
   items: Array<{
     id: string;
@@ -126,7 +130,11 @@ export function toOrderView(row: CustomerOrderRow) {
     reference: row.reference,
     restaurantName: row.restaurantName,
     status: row.status,
-    statusLabel: customerStatusLabel(row.status, row.paymentStatus, row.fulfilment),
+    statusLabel: customerStatusLabel(
+      row.status,
+      row.paymentStatus,
+      row.fulfilment,
+    ),
     paymentStatus: row.paymentStatus,
     fulfilment: row.fulfilment,
     contact: { name: row.customerName, phone: row.customerPhone },
@@ -149,6 +157,9 @@ export function toOrderView(row: CustomerOrderRow) {
     placedAt: row.placedAt,
     estimatedReadyAt: row.estimatedReadyAt,
     completedAt: row.completedAt,
+    // The customer saying the food arrived, or reporting a problem. Never anything about payouts.
+    receivedConfirmedAt: row.customerConfirmedAt,
+    problemReportedAt: row.problemReportedAt,
     createdAt: row.createdAt,
     items,
   };

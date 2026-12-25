@@ -14,6 +14,7 @@ import { MyChefModule } from './my-chef/my-chef.module.js';
 import { MyRestaurantModule } from './my-restaurant/my-restaurant.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { StripeWebhooksModule } from './payments/webhooks/stripe-webhooks.module.js';
+import { PayoutsModule } from './payouts/payouts.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
@@ -33,6 +34,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     OrdersModule,
     BookingsModule,
     StripeWebhooksModule,
+    PayoutsModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

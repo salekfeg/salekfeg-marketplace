@@ -8,7 +8,9 @@ import { createPaymentProvider } from './create-payment-provider.js';
 import { PAYMENT_PROVIDER } from './payment-provider.js';
 import { RestaurantPaymentsController } from './restaurant-payments.controller.js';
 import { RestaurantPaymentsService } from './restaurant-payments.service.js';
+import { PAYOUT_GATEWAY } from '../payouts/payout-gateway.js';
 import { StripeConnectGateway } from './stripe/stripe-connect.gateway.js';
+import { StripePayoutGateway } from './stripe/stripe-payout.gateway.js';
 
 // Provides the one payment provider the whole API shares, so the simulator's memory of payments lasts
 // as long as the API runs. The value is null when no provider may be used. The order service uses it.
@@ -45,7 +47,19 @@ import { StripeConnectGateway } from './stripe/stripe-connect.gateway.js';
         return new StripeConnectGateway(key);
       },
     },
+    {
+      provide: PAYOUT_GATEWAY,
+      useFactory: () => {
+        const key = process.env.STRIPE_SECRET_KEY?.trim();
+        return key ? new StripePayoutGateway(key) : null;
+      },
+    },
   ],
-  exports: [PAYMENT_PROVIDER, CONNECT_GATEWAY, RestaurantPaymentsService],
+  exports: [
+    PAYMENT_PROVIDER,
+    CONNECT_GATEWAY,
+    PAYOUT_GATEWAY,
+    RestaurantPaymentsService,
+  ],
 })
 export class PaymentsModule {}

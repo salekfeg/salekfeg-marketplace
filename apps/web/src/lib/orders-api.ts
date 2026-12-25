@@ -20,6 +20,8 @@ export type Order = {
   status: string;
   statusLabel: string;
   statusReason: string | null;
+  receivedConfirmedAt: string | null;
+  problemReportedAt: string | null;
   totals: Totals;
   // Only when the customer must pay on a hosted page (Stripe).
   checkoutUrl?: string;
@@ -34,6 +36,17 @@ export const placeOrder = (body: Record<string, unknown>) =>
   apiRequest<Order>("/orders", { method: "POST", body });
 
 export const listOrders = () => apiRequest<Order[]>("/orders");
+
+export const confirmReceived = (reference: string) =>
+  apiRequest<Order>(`/orders/${encodeURIComponent(reference)}/confirm-received`, {
+    method: "POST",
+  });
+
+export const reportProblem = (reference: string, note: string) =>
+  apiRequest<Order>(`/orders/${encodeURIComponent(reference)}/report-problem`, {
+    method: "POST",
+    body: { note },
+  });
 
 export const cancelOrder = (reference: string) =>
   apiRequest<Order>(`/orders/${encodeURIComponent(reference)}/cancel`, { method: "POST" });

@@ -7,7 +7,11 @@ import {
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthenticatedUser } from '../auth/sessions.service.js';
-import { OrderStatus, PaymentStatus } from '../generated/prisma/client.js';
+import {
+  OrderStatus,
+  PaymentStatus,
+  PayoutStatus,
+} from '../generated/prisma/client.js';
 import {
   PAYMENT_PROVIDER,
   type PaymentProvider,
@@ -56,6 +60,10 @@ export const ORDER_IN_PROGRESS_MESSAGE =
 export const ORDER_ATTEMPT_DECLINED_MESSAGE = 'Your payment was declined.';
 export const ORDER_ATTEMPT_REFUNDED_MESSAGE =
   'This order did not go through and your payment was refunded. Please start a new checkout.';
+export const CANNOT_CONFIRM_MESSAGE =
+  'This order cannot be confirmed yet. It must be completed by the restaurant first.';
+export const CANNOT_REPORT_MESSAGE =
+  'A problem can no longer be reported here. Please contact support.';
 export const CANNOT_CANCEL_MESSAGE =
   'This order can no longer be cancelled here. Please contact support.';
 export const ORDER_NOT_FOUND_MESSAGE = 'Order not found.';
@@ -422,6 +430,85 @@ export class OrdersService {
     }
 
     return { built, restaurant };
+  }
+
+  // The customer says the food arrived. Staff can then approve paying the restaurant.
+  async confirmReceived(
+    user: AuthenticatedUser,
+    reference: string,
+    ipAddress?: string,
+  ) {
+    const order = await this.ownOrder(user, reference);
+    if (order.customerConfirmedAt) return this.findOne(user, reference);
+    const { count } = await this.prisma.order.updateMany({
+      where: {
+        id: order.id,
+        status: OrderStatus.COMPLETED,
+        paymentStatus: PaymentStatus.PAID,
+        payoutStatus: PayoutStatus.NOT_ELIGIBLE,
+        problemReportedAt: null,
+      },
+      data: {
+        customerConfirmedAt: new Date(),
+        payoutStatus: PayoutStatus.ELIGIBLE,
+      },
+    });
+    if (count !== 1)
+      throw refusal(409, 'CANNOT_CONFIRM', CANNOT_CONFIRM_MESSAGE);
+    await this.audit.record({
+      actorId: user.id,
+      action: 'order.received_confirmed',
+      targetType: 'order',
+      targetId: order.id,
+      metadata: { reference: order.reference },
+      ipAddress,
+    });
+    return this.findOne(user, reference);
+  }
+
+  // The customer reports a problem. The restaurant is not paid for the order until staff settle it.
+  async reportProblem(
+    user: AuthenticatedUser,
+    reference: string,
+    note: string,
+    ipAddress?: string,
+  ) {
+    const order = await this.ownOrder(user, reference);
+    const { count } = await this.prisma.order.updateMany({
+      where: {
+        id: order.id,
+        status: OrderStatus.COMPLETED,
+        payoutStatus: {
+          in: [PayoutStatus.NOT_ELIGIBLE, PayoutStatus.ELIGIBLE],
+        },
+      },
+      data: {
+        problemReportedAt: new Date(),
+        problemNote: note,
+        payoutStatus: PayoutStatus.NOT_ELIGIBLE,
+      },
+    });
+    if (count !== 1) throw refusal(409, 'CANNOT_REPORT', CANNOT_REPORT_MESSAGE);
+    await this.audit.record({
+      actorId: user.id,
+      action: 'order.problem_reported',
+      targetType: 'order',
+      targetId: order.id,
+      metadata: { reference: order.reference },
+      ipAddress,
+    });
+    return this.findOne(user, reference);
+  }
+
+  private async ownOrder(user: AuthenticatedUser, reference: string) {
+    const order = isOrderReference(reference)
+      ? await this.prisma.order.findFirst({
+          where: { reference, customerId: user.id },
+          select: { id: true, reference: true, customerConfirmedAt: true },
+        })
+      : null;
+    if (!order) throw new NotFoundException(ORDER_NOT_FOUND_MESSAGE);
+    return order;
   }
 
   // Only while the restaurant has not accepted it. An order still waiting for payment is left
