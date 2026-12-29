@@ -319,4 +319,42 @@ describe('Orders with a hosted checkout (e2e)', () => {
     expect(checkoutCalls[0]?.amountInPence).toBe(orders[0].totalInPence);
     expect(orders[0].totalInPence).toBe(1800 + 250);
   });
+
+  describe('resuming payment', () => {
+    it('sends the customer back to the same checkout for an unpaid order', async () => {
+      const placed = await send('/orders', body()).expect(201);
+      const resumed = await send(
+        `/orders/${placed.body.reference}/resume-payment`,
+        {},
+      ).expect(200);
+      expect(resumed.body.checkoutUrl).toBe(placed.body.checkoutUrl);
+      expect(orders).toHaveLength(1);
+      expect(paymentRows).toHaveLength(1);
+      expect(checkoutCalls.map((c) => c.idempotencyKey)).toEqual([
+        `checkout-${orders[0].id}`,
+        `checkout-${orders[0].id}`,
+      ]);
+    });
+
+    it('refuses once the 30 minute payment window is nearly over', async () => {
+      const placed = await send('/orders', body()).expect(201);
+      orders[0].createdAt = new Date(Date.now() - 26 * 60_000);
+      const res = await send(
+        `/orders/${placed.body.reference}/resume-payment`,
+        {},
+      ).expect(409);
+      expect(res.body.error).toBe('PAYMENT_WINDOW_CLOSED');
+      expect(checkoutCalls).toHaveLength(1);
+    });
+
+    it('refuses an order that is already paid, and an unknown order', async () => {
+      const placed = await send('/orders', body()).expect(201);
+      orders[0].status = 'PLACED';
+      await send(`/orders/${placed.body.reference}/resume-payment`, {}).expect(
+        409,
+      );
+      await send('/orders/SF-ZZZZZZZZ/resume-payment', {}).expect(404);
+      expect(checkoutCalls).toHaveLength(1);
+    });
+  });
 });

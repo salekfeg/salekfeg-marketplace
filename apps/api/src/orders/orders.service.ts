@@ -60,6 +60,8 @@ export const ORDER_IN_PROGRESS_MESSAGE =
 export const ORDER_ATTEMPT_DECLINED_MESSAGE = 'Your payment was declined.';
 export const ORDER_ATTEMPT_REFUNDED_MESSAGE =
   'This order did not go through and your payment was refunded. Please start a new checkout.';
+export const PAYMENT_WINDOW_CLOSED_MESSAGE =
+  'The time to pay for this order has passed. Please start a new order.';
 export const CANNOT_CONFIRM_MESSAGE =
   'This order cannot be confirmed yet. It must be completed by the restaurant first.';
 export const CANNOT_REPORT_MESSAGE =
@@ -69,6 +71,7 @@ export const CANNOT_CANCEL_MESSAGE =
 export const ORDER_NOT_FOUND_MESSAGE = 'Order not found.';
 
 const REFERENCE_ATTEMPTS = 5;
+const RESUME_WINDOW_MS = 25 * 60_000;
 const LIST_LIMIT = 50;
 
 const refusal = (status: number, code: string, message: string) =>
@@ -430,6 +433,36 @@ export class OrdersService {
     }
 
     return { built, restaurant };
+  }
+
+  // Sends the customer back to the same payment page for an order they have not paid for yet.
+  // A hosted checkout lasts 30 minutes, so after 25 the customer starts again instead.
+  async resumePayment(user: AuthenticatedUser, reference: string) {
+    const order = isOrderReference(reference)
+      ? await this.prisma.order.findFirst({
+          where: { reference, customerId: user.id },
+          select: {
+            id: true,
+            reference: true,
+            status: true,
+            totalInPence: true,
+            currency: true,
+            createdAt: true,
+          },
+        })
+      : null;
+    if (!order) throw new NotFoundException(ORDER_NOT_FOUND_MESSAGE);
+    const open =
+      order.status === OrderStatus.PENDING_PAYMENT &&
+      this.payments?.mode === 'redirect' &&
+      Date.now() - order.createdAt.getTime() < RESUME_WINDOW_MS;
+    if (!open)
+      throw refusal(
+        409,
+        'PAYMENT_WINDOW_CLOSED',
+        PAYMENT_WINDOW_CLOSED_MESSAGE,
+      );
+    return this.startCheckout(user, order);
   }
 
   // The customer says the food arrived. Staff can then approve paying the restaurant.

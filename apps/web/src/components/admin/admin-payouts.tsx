@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { PaymentsOverview } from "@/components/admin/payments-overview";
 import { apiRequest } from "@/lib/api";
 import { formatPence } from "@/lib/format";
 
@@ -82,7 +83,9 @@ export function AdminPayouts() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      <PaymentsOverview />
+      <h2 className="text-xl font-semibold">Payouts</h2>
       <select
         aria-label="Payout list"
         className="rounded-lg border border-border bg-background px-3 py-2"

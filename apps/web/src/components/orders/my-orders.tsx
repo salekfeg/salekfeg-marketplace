@@ -5,7 +5,14 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { formatPence } from "@/lib/format";
-import { cancelOrder, confirmReceived, listOrders, reportProblem, type Order } from "@/lib/orders-api";
+import {
+  cancelOrder,
+  confirmReceived,
+  listOrders,
+  reportProblem,
+  resumePayment,
+  type Order,
+} from "@/lib/orders-api";
 
 export function MyOrders() {
   const { status } = useAuth();
@@ -42,6 +49,20 @@ export function MyOrders() {
     setError("");
     try {
       await cancelOrder(reference);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Something went wrong.");
+    }
+    setVersion((v) => v + 1);
+  }
+
+  async function continuePayment(reference: string) {
+    setError("");
+    try {
+      const resumed = await resumePayment(reference);
+      if (resumed.checkoutUrl) {
+        window.location.assign(resumed.checkoutUrl);
+        return;
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong.");
     }
@@ -111,6 +132,11 @@ export function MyOrders() {
                   <Button onClick={() => received(order.reference)}>I received my order</Button>
                   <Button onClick={() => problem(order.reference)}>Report a problem</Button>
                 </div>
+              ) : null}
+              {order.status === "PENDING_PAYMENT" ? (
+                <Button className="mt-2" onClick={() => continuePayment(order.reference)}>
+                  Continue to payment
+                </Button>
               ) : null}
               {order.status === "PLACED" ? (
                 <Button className="mt-2" onClick={() => cancel(order.reference)}>Cancel order</Button>

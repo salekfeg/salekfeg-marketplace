@@ -19,6 +19,11 @@ import { RolesGuard } from '../auth/roles.guard.js';
 import { SessionAuthGuard } from '../auth/session-auth.guard.js';
 import type { AuthenticatedUser } from '../auth/sessions.service.js';
 import {
+  OVERVIEW_RANGES,
+  PaymentsOverviewService,
+  type OverviewRange,
+} from './payments-overview.service.js';
+import {
   PAYOUT_TABS,
   PayoutsService,
   type PayoutTab,
@@ -31,6 +36,12 @@ class PayoutsQuery {
   @IsOptional()
   @IsIn(PAYOUT_TABS)
   tab?: PayoutTab;
+}
+
+class OverviewQuery {
+  @IsOptional()
+  @IsIn(OVERVIEW_RANGES)
+  range?: OverviewRange;
 }
 
 class ClearProblemDto {
@@ -48,7 +59,16 @@ const APPROVE_LIMIT = { default: { limit: 60, ttl: 60 * 60 * 1000 } };
 @UseGuards(SessionAuthGuard, RolesGuard)
 @Roles('ADMIN')
 export class PayoutsController {
-  constructor(private readonly payouts: PayoutsService) {}
+  constructor(
+    private readonly payouts: PayoutsService,
+    private readonly overview: PaymentsOverviewService,
+  ) {}
+
+  // Totals for the dashboard. Registered before the :reference routes so "overview" is not an order.
+  @Get('overview')
+  totals(@Query() query: OverviewQuery) {
+    return this.overview.overview(query.range ?? '30d');
+  }
 
   @Get()
   list(@CurrentUser() admin: AuthenticatedUser, @Query() query: PayoutsQuery) {

@@ -37,6 +37,11 @@ export const placeOrder = (body: Record<string, unknown>) =>
 
 export const listOrders = () => apiRequest<Order[]>("/orders");
 
+export const resumePayment = (reference: string) =>
+  apiRequest<Order>(`/orders/${encodeURIComponent(reference)}/resume-payment`, {
+    method: "POST",
+  });
+
 export const confirmReceived = (reference: string) =>
   apiRequest<Order>(`/orders/${encodeURIComponent(reference)}/confirm-received`, {
     method: "POST",

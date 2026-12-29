@@ -67,4 +67,26 @@ export class StripePayoutGateway implements PayoutGateway {
       };
     }
   }
+
+  async inspectCharge() {
+  const charge = await this.stripe.charges.retrieve(
+    'ch_3UqXPlIDRD1OReKR0aAlX3zP',
+  );
+
+  const balanceTransaction =
+    typeof charge.balance_transaction === 'string'
+      ? await this.stripe.balanceTransactions.retrieve(
+          charge.balance_transaction,
+        )
+      : charge.balance_transaction;
+
+  console.log('STRIPE CHARGE DIAGNOSTIC:', {
+    chargeId: charge.id,
+    chargeCurrency: charge.currency,
+    chargeAmount: charge.amount,
+    balanceCurrency: balanceTransaction?.currency,
+    balanceAmount: balanceTransaction?.amount,
+    balanceNet: balanceTransaction?.net,
+  });
+}
 }

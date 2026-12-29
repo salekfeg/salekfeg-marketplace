@@ -54,6 +54,15 @@ export class OrdersController {
     return this.orders.cancel(user, reference, req.ip);
   }
 
+  @Post(':reference/resume-payment')
+  @HttpCode(200)
+  resumePayment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('reference') reference: string,
+  ) {
+    return this.orders.resumePayment(user, reference);
+  }
+
   @Post(':reference/confirm-received')
   @HttpCode(200)
   confirmReceived(
