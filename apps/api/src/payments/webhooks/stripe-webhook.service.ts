@@ -175,6 +175,20 @@ export class StripeWebhookService {
         await this.orderPayments.recordDispute(intent, dispute.id);
         return true;
       }
+      case 'charge.dispute.closed': {
+        const dispute = event.data.object;
+        const intent =
+          typeof dispute.payment_intent === 'string'
+            ? dispute.payment_intent
+            : null;
+        if (!intent) return false;
+        // warning_closed is an early warning that never became a real dispute.
+        return this.orderPayments.closeDispute(
+          intent,
+          dispute.id,
+          dispute.status !== 'lost',
+        );
+      }
       case 'account.updated': {
         return this.restaurantPayments.syncAccount(event.data.object.id);
       }

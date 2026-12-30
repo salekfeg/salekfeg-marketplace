@@ -65,7 +65,15 @@ export type CheckoutLookup =
   | { state: 'expired' }
   | { state: 'unavailable'; message: string };
 
+// What Stripe itself says about a payment.
+export interface PaymentInspection {
+  orderId: string | null;
+  disputed: boolean; // stays true after the dispute is decided
+}
+
 export interface PaymentProvider {
+  // null means it could not be checked.
+  inspectPayment?(paymentIntentId: string): Promise<PaymentInspection | null>;
   readonly name: string;
   // 'token': the browser sends a one-time token and we charge at once (the simulator).
   // 'redirect': the customer is sent to a hosted page and a webhook confirms the payment.

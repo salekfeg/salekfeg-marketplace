@@ -8,6 +8,8 @@ export type PayoutBlocker =
   | 'NOT_PAID'
   | 'NOT_ELIGIBLE'
   | 'PROBLEM_OPEN'
+  | 'DISPUTE_OPEN'
+  | 'DISPUTE_LOST'
   | 'ACCOUNT_NOT_READY'
   | 'NOTHING_TO_PAY'
   | 'UNSUPPORTED_CURRENCY'
@@ -20,6 +22,7 @@ export interface PayoutCheckInput {
   paymentStatus: string;
   payoutStatus: string;
   problemReportedAt: Date | null;
+  disputeStatus?: string | null;
   restaurantEarningsInPence: number;
   currency: string;
   hasSuccessfulPayment: boolean;
@@ -37,6 +40,9 @@ export const PAYOUT_BLOCKER_MESSAGES: Record<PayoutBlocker, string> = {
   NOT_ELIGIBLE:
     'This order is not ready for payout yet. The customer must confirm, or 48 hours must pass.',
   PROBLEM_OPEN: 'A problem or dispute is open on this order. Resolve it first.',
+  DISPUTE_OPEN:
+    'The customer’s bank is still deciding a dispute on this order.',
+  DISPUTE_LOST: 'The dispute was lost, so this order cannot be paid out.',
   ACCOUNT_NOT_READY:
     'The restaurant’s Stripe account cannot receive transfers yet.',
   NOTHING_TO_PAY: 'There is nothing to pay out on this order.',
@@ -57,6 +63,8 @@ export function payoutBlockers(order: PayoutCheckInput): PayoutBlocker[] {
   if (!order.hasSuccessfulPayment) blockers.push('NO_PAYMENT_RECORD');
   if (!STARTABLE.includes(order.payoutStatus)) blockers.push('NOT_ELIGIBLE');
   if (order.problemReportedAt) blockers.push('PROBLEM_OPEN');
+  if (order.disputeStatus === 'OPEN') blockers.push('DISPUTE_OPEN');
+  if (order.disputeStatus === 'LOST') blockers.push('DISPUTE_LOST');
   if (
     !order.restaurant.stripeConnectedAccountId ||
     order.restaurant.stripeAccountStatus !== 'ACTIVE'

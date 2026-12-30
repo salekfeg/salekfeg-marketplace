@@ -59,6 +59,7 @@ export class PayoutRefundsService {
         id: true,
         paymentStatus: true,
         payoutStatus: true,
+        disputeStatus: true,
         restaurantEarningsInPence: true,
         refunds: { where: { status: 'PENDING' }, select: { id: true } },
         restaurant: { select: { ownerId: true } },
@@ -114,10 +115,7 @@ export class PayoutRefundsService {
         'Only a paid order whose restaurant has been paid can be refunded in full here.',
       );
     }
-    const disputes = await this.prisma.auditLog.count({
-      where: { action: 'payment.dispute_opened', targetId: order.id },
-    });
-    if (disputes > 0) {
+    if (order.disputeStatus === 'OPEN' || order.disputeStatus === 'LOST') {
       throw refusal(
         409,
         'DISPUTED',
@@ -243,6 +241,7 @@ export class PayoutRefundsService {
         status: true,
         paymentStatus: true,
         payoutStatus: true,
+        disputeStatus: true,
         subtotalInPence: true,
         commissionBasisPoints: true,
         restaurantEarningsInPence: true,
@@ -293,10 +292,7 @@ export class PayoutRefundsService {
         'A part refund needs a completed, paid order that is not in the middle of a payout.',
       );
     }
-    const disputes = await this.prisma.auditLog.count({
-      where: { action: 'payment.dispute_opened', targetId: order.id },
-    });
-    if (disputes > 0) {
+    if (order.disputeStatus === 'OPEN' || order.disputeStatus === 'LOST') {
       throw refusal(
         409,
         'DISPUTED',

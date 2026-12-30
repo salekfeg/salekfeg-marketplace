@@ -8,6 +8,10 @@ import {
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthenticatedUser } from '../auth/sessions.service.js';
 import { type Prisma } from '../generated/prisma/client.js';
+import {
+  PAYMENT_PROVIDER,
+  type PaymentProvider,
+} from '../payments/payment-provider.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PAYOUT_GATEWAY, type PayoutGateway } from './payout-gateway.js';
 import {
@@ -69,6 +73,7 @@ const select = {
   customerConfirmedAt: true,
   completedAt: true,
   problemReportedAt: true,
+  disputeStatus: true,
   problemNote: true,
   restaurant: {
     select: {
@@ -117,6 +122,10 @@ type Row = Prisma.OrderGetPayload<{ select: typeof select }>;
 const maskAccount = (id: string | null) =>
   id ? `acct_…${id.slice(-4)}` : null;
 
+// No money moves from here while a dispute is open, or once it has been lost.
+const isDisputed = (status: string | null) =>
+  status === 'OPEN' || status === 'LOST';
+
 @Injectable()
 export class PayoutsService {
   private readonly logger = new Logger('Payouts');
@@ -125,6 +134,8 @@ export class PayoutsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     @Inject(PAYOUT_GATEWAY) private readonly gateway: PayoutGateway | null,
+    @Inject(PAYMENT_PROVIDER)
+    private readonly payments: PaymentProvider | null,
   ) {}
 
   async list(admin: AuthenticatedUser, tab: PayoutTab) {
@@ -155,6 +166,8 @@ export class PayoutsService {
     if (blockers.length > 0) {
       throw refusal(409, blockers[0]!, PAYOUT_BLOCKER_MESSAGES[blockers[0]!]);
     }
+
+    await this.refuseIfDisputed(order);
 
     // A first approval creates the transfer record. A repeat after an unanswered request carries on
     // with the SAME record and key, so Stripe can only ever make one transfer.
@@ -247,12 +260,34 @@ export class PayoutsService {
     return this.view(await this.find(reference), admin.id);
   }
 
+  // Asks Stripe itself before money leaves, in case its dispute message is late or was missed.
+  private async refuseIfDisputed(order: Row) {
+    const intent = order.payments[0]?.stripePaymentIntentId;
+    if (order.disputeStatus === 'WON' || !intent) return;
+    if (!this.payments?.inspectPayment) return;
+    const found = await this.payments.inspectPayment(intent);
+    if (!found) {
+      throw refusal(
+        503,
+        'DISPUTE_CHECK_FAILED',
+        'Stripe could not be asked about disputes, so nothing was paid. Try again.',
+      );
+    }
+    if (!found.disputed) return;
+    await this.prisma.order.updateMany({
+      where: { id: order.id, disputeStatus: null },
+      data: { disputeStatus: 'OPEN' },
+    });
+    throw refusal(409, 'DISPUTE_OPEN', PAYOUT_BLOCKER_MESSAGES.DISPUTE_OPEN);
+  }
+
   private blockers(order: Row, approverId: string): PayoutBlocker[] {
     return payoutBlockers({
       status: order.status,
       paymentStatus: order.paymentStatus,
       payoutStatus: order.payoutStatus,
       problemReportedAt: order.problemReportedAt,
+      disputeStatus: order.disputeStatus,
       restaurantEarningsInPence: order.restaurantEarningsInPence,
       currency: order.currency,
       hasSuccessfulPayment: order.payments.length > 0,
@@ -280,6 +315,8 @@ export class PayoutsService {
             id: order.id,
             payoutStatus: { in: ['ELIGIBLE', 'FAILED'] },
             problemReportedAt: null,
+            // A dispute may have arrived since the page was read.
+            disputeStatus: order.disputeStatus,
             // A part refund may have lowered the amount since the page was read.
             restaurantEarningsInPence: order.restaurantEarningsInPence,
           },
@@ -467,11 +504,13 @@ export class PayoutsService {
         message: PAYOUT_BLOCKER_MESSAGES[code],
       })),
       canApprove: blockers.length === 0,
+      disputeStatus: row.disputeStatus,
       refundedInPartInPence: row.refunds
         .filter((r) => r.status === 'DONE')
         .reduce((sum, r) => sum + r.amountInPence, 0),
       unfinishedRefund: row.refunds.find((r) => r.status === 'PENDING') ?? null,
       canPartRefund:
+        !isDisputed(row.disputeStatus) &&
         row.status === 'COMPLETED' &&
         row.paymentStatus === 'PAID' &&
         row.restaurant.ownerId !== adminId &&
@@ -479,6 +518,7 @@ export class PayoutsService {
           row.payoutStatus,
         ),
       canRefund:
+        !isDisputed(row.disputeStatus) &&
         row.paymentStatus === 'PAID' &&
         row.restaurant.ownerId !== adminId &&
         (row.payoutStatus === 'TRANSFERRED' ||

@@ -1,10 +1,14 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import {
   OrderStatus,
   PaymentStatus,
   PayoutStatus,
 } from '../generated/prisma/client.js';
+import {
+  PAYMENT_PROVIDER,
+  type PaymentProvider,
+} from '../payments/payment-provider.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { orderDeadlines } from './order-builder.js';
 import {
@@ -38,7 +42,24 @@ export class OrderPaymentsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly lifecycle: OrderLifecycleService,
+    @Inject(PAYMENT_PROVIDER)
+    private readonly payments: PaymentProvider | null,
   ) {}
+
+  // A dispute can arrive BEFORE the payment has been saved here, so when no record matches,
+  // Stripe is asked which order it was. Failing loudly makes Stripe send the event again.
+  private async orderIdFor(paymentIntentId: string): Promise<string | null> {
+    const saved = await this.prisma.payment.findUnique({
+      where: { stripePaymentIntentId: paymentIntentId },
+      select: { orderId: true },
+    });
+    if (saved) return saved.orderId;
+    const found = await this.payments?.inspectPayment?.(paymentIntentId);
+    if (found === null) {
+      throw new Error(`Could not look up disputed payment ${paymentIntentId}`);
+    }
+    return found?.orderId ?? null;
+  }
 
   async confirmPaid(payment: PaidPayment): Promise<PaymentOutcome> {
     const order = await this.prisma.order.findUnique({
@@ -201,44 +222,102 @@ export class OrderPaymentsService {
     }
   }
 
-  // A customer opened a dispute. Recorded loudly for staff. Money handling comes in a later phase.
+  // A customer opened a dispute. No payout or refund can happen until the bank decides.
   async recordDispute(
     paymentIntentId: string,
     disputeId: string,
   ): Promise<void> {
-    const payment = await this.prisma.payment.findUnique({
-      where: { stripePaymentIntentId: paymentIntentId },
-      select: { orderId: true },
-    });
     this.logger.error(
       `DISPUTE ${disputeId} opened on payment ${paymentIntentId}`,
     );
-    if (!payment) return;
-    // Until staff settle it, the restaurant cannot be paid for this order.
+    const orderId = await this.orderIdFor(paymentIntentId);
+    if (!orderId) return;
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { disputeId: true, disputeStatus: true },
+    });
+    // Events can arrive late. A dispute that is already decided stays decided.
+    if (order?.disputeId === disputeId && order.disputeStatus !== 'OPEN')
+      return;
+    await this.prisma.order.updateMany({
+      where: { id: orderId },
+      data: { disputeStatus: 'OPEN', disputeId },
+    });
     await this.prisma.order.updateMany({
       where: {
-        id: payment.orderId,
+        id: orderId,
         payoutStatus: {
-          in: [
-            PayoutStatus.NOT_ELIGIBLE,
-            PayoutStatus.ELIGIBLE,
-            PayoutStatus.FAILED,
-          ],
+          in: [PayoutStatus.ELIGIBLE, PayoutStatus.FAILED],
         },
       },
-      data: {
-        problemReportedAt: new Date(),
-        problemNote: 'A payment dispute was opened.',
-        payoutStatus: PayoutStatus.NOT_ELIGIBLE,
-      },
+      data: { payoutStatus: PayoutStatus.NOT_ELIGIBLE },
     });
     await this.audit.record({
       actorId: null,
       action: 'payment.dispute_opened',
       targetType: 'order',
-      targetId: payment.orderId,
+      targetId: orderId,
       metadata: { disputeId },
     });
+  }
+
+  // The bank has decided. Won releases the payout, lost cancels it.
+  async closeDispute(
+    paymentIntentId: string,
+    disputeId: string,
+    won: boolean,
+  ): Promise<boolean> {
+    const id = await this.orderIdFor(paymentIntentId);
+    if (!id) return false;
+    await this.prisma.order.updateMany({
+      where: { id },
+      data: { disputeStatus: won ? 'WON' : 'LOST', disputeId },
+    });
+    if (won) {
+      // A problem the customer reported themselves is separate and stays.
+      await this.prisma.order.updateMany({
+        where: {
+          id,
+          status: 'COMPLETED',
+          paymentStatus: 'PAID',
+          payoutStatus: PayoutStatus.NOT_ELIGIBLE,
+          customerConfirmedAt: { not: null },
+          problemReportedAt: null,
+        },
+        data: { payoutStatus: PayoutStatus.ELIGIBLE },
+      });
+    } else {
+      const order = await this.prisma.order.findUnique({
+        where: { id },
+        select: { payoutStatus: true },
+      });
+      if (order?.payoutStatus === PayoutStatus.TRANSFERRED) {
+        this.logger.error(
+          `Dispute ${disputeId} was lost AFTER the restaurant was paid. Check order ${id}.`,
+        );
+      }
+      await this.prisma.order.updateMany({
+        where: {
+          id,
+          payoutStatus: {
+            in: [
+              PayoutStatus.NOT_ELIGIBLE,
+              PayoutStatus.ELIGIBLE,
+              PayoutStatus.FAILED,
+            ],
+          },
+        },
+        data: { payoutStatus: PayoutStatus.CANCELLED },
+      });
+    }
+    await this.audit.record({
+      actorId: null,
+      action: won ? 'payment.dispute_won' : 'payment.dispute_lost',
+      targetType: 'order',
+      targetId: id,
+      metadata: { disputeId },
+    });
+    return true;
   }
 
   private async recordSuccess(

@@ -77,3 +77,13 @@ describe('payoutBlockers', () => {
     expect(payoutBlockers({ ...ready, payoutStatus: 'APPROVED' })).toEqual([]);
   });
 });
+
+describe('disputes', () => {
+  it('blocks a payout while open or once lost, but not once won', () => {
+    const blockers = (disputeStatus: string) =>
+      payoutBlockers({ ...ready, disputeStatus });
+    expect(blockers('OPEN')).toEqual(['DISPUTE_OPEN']);
+    expect(blockers('LOST')).toEqual(['DISPUTE_LOST']);
+    expect(blockers('WON')).toEqual([]);
+  });
+});

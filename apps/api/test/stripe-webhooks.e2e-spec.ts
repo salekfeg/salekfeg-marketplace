@@ -580,8 +580,48 @@ describe('Stripe webhooks (e2e)', () => {
         type: 'charge.dispute.created',
         data: { object: { id: 'dp_1', payment_intent: 'pi_1' } },
       }).expect(200);
-      expect(orders[0]).toMatchObject({ payoutStatus: 'NOT_ELIGIBLE' });
-      expect(orders[0].problemReportedAt).toBeInstanceOf(Date);
+      // Kept apart from reported problems, so "Problem settled" cannot release it.
+      expect(orders[0]).toMatchObject({
+        payoutStatus: 'NOT_ELIGIBLE',
+        disputeStatus: 'OPEN',
+      });
+    });
+
+    it.each([
+      ['won', 'WON', 'ELIGIBLE'],
+      ['lost', 'LOST', 'CANCELLED'],
+    ])('settles a dispute that is %s', async (status, result, payout) => {
+      orders[0] = {
+        ...orders[0],
+        status: 'COMPLETED',
+        paymentStatus: 'PAID',
+        payoutStatus: 'ELIGIBLE',
+        customerConfirmedAt: new Date(),
+        problemReportedAt: null,
+      };
+      payments[0] = {
+        ...payments[0],
+        status: 'SUCCEEDED',
+        stripePaymentIntentId: 'pi_1',
+      };
+      const event = (id: string, type: string, extra = {}) =>
+        deliver({
+          id,
+          type,
+          data: { object: { id: 'dp_1', payment_intent: 'pi_1', ...extra } },
+        }).expect(200);
+      await event('evt_1', 'charge.dispute.created');
+      expect(orders[0]).toMatchObject({
+        disputeStatus: 'OPEN',
+        payoutStatus: 'NOT_ELIGIBLE',
+      });
+      await event('evt_2', 'charge.dispute.closed', { status });
+      // A late copy of the first event must not reopen it.
+      await event('evt_3', 'charge.dispute.created');
+      expect(orders[0]).toMatchObject({
+        disputeStatus: result,
+        payoutStatus: payout,
+      });
     });
 
     it('records a failed bank payout for a restaurant', async () => {

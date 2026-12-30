@@ -320,6 +320,9 @@ model ChefPortfolioImage {
 // placed (names, prices, fees, the commission rate), so an old order never changes.
 // Money is in whole pence. The commission is a percentage of the food subtotal only.
 model Order {
+  // Set from Stripe's dispute events. Empty means there has never been a dispute.
+  disputeStatus DisputeStatus?
+  disputeId     String?
   id                    String          @id @default(uuid())
   reference             String          @unique // what people see and quote, for example "SF-7K3M9QXA"
   customerId            String
@@ -616,4 +619,10 @@ enum OrderRefundStatus {
   PENDING
   DONE
   FAILED
+}
+
+enum DisputeStatus {
+  OPEN
+  WON
+  LOST
 }

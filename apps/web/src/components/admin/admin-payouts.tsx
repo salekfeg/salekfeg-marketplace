@@ -25,6 +25,7 @@ type Payout = {
   transfer: { status: string; stripeTransferId: string | null; failureReason: string | null } | null;
   blockers: { code: string; message: string }[];
   canApprove: boolean;
+  disputeStatus: "OPEN" | "WON" | "LOST" | null;
   canRefund: boolean;
   canPartRefund: boolean;
   refundedInPartInPence: number;
@@ -196,6 +197,11 @@ export function AdminPayouts() {
                 Order {row.orderStatus} · payment {row.paymentStatus} · payout {row.payoutStatus} · Stripe account{" "}
                 {row.connectedAccount ?? "none"}
               </p>
+              {row.disputeStatus ? (
+                <p className={`text-sm font-semibold ${row.disputeStatus === "WON" ? "" : "text-destructive"}`}>
+                  {{ OPEN: "Dispute open: waiting for the bank", WON: "Dispute won", LOST: "Dispute lost" }[row.disputeStatus]}
+                </p>
+              ) : null}
               {row.refundedInPartInPence > 0 ? (
                 <p className="text-sm">Part refunded: {formatPence(row.refundedInPartInPence)}</p>
               ) : null}

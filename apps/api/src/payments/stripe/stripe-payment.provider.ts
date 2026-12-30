@@ -3,6 +3,7 @@ import type {
   ChargeRequest,
   ChargeResult,
   CheckoutLookup,
+  PaymentInspection,
   CheckoutRequest,
   CheckoutResult,
   PaymentProvider,
@@ -92,6 +93,25 @@ export class StripePaymentProvider implements PaymentProvider {
         message:
           error instanceof Error ? error.message : 'Stripe is unavailable.',
       };
+    }
+  }
+
+  async inspectPayment(
+    paymentIntentId: string,
+  ): Promise<PaymentInspection | null> {
+    try {
+      const intent = await this.stripe.paymentIntents.retrieve(
+        paymentIntentId,
+        { expand: ['latest_charge'] },
+      );
+      const charge = intent.latest_charge;
+      return {
+        orderId: intent.metadata?.orderId ?? null,
+        disputed:
+          typeof charge === 'object' && charge !== null && charge.disputed,
+      };
+    } catch {
+      return null;
     }
   }
 

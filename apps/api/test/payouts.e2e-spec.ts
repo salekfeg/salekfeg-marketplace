@@ -1,3 +1,4 @@
+import { PAYMENT_PROVIDER } from '../src/payments/payment-provider.js';
 import { INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -175,6 +176,12 @@ const prismaMock = {
   },
 };
 
+let disputed = false;
+const provider = {
+  name: 'stripe',
+  inspectPayment: async () => ({ orderId: 'o1', disputed }),
+};
+
 const gateway: PayoutGateway = {
   reverseTransfer: async () => ({ ok: true, transferId: 'trr_1' }),
   createTransfer: async (input) => {
@@ -202,6 +209,8 @@ describe('Payout approval (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue(prismaMock)
+      .overrideProvider(PAYMENT_PROVIDER)
+      .useValue(provider)
       .overrideProvider(PAYOUT_GATEWAY)
       .useValue(gatewayValue)
       .compile();
@@ -216,6 +225,7 @@ describe('Payout approval (e2e)', () => {
     approvals = [];
     audits = [];
     transferCalls = [];
+    disputed = false;
     nextResults = [];
     orders = [
       {
@@ -248,6 +258,18 @@ describe('Payout approval (e2e)', () => {
     ];
   });
   afterEach(() => app.close());
+
+  it('pays nothing when Stripe shows a dispute we had not heard about', async () => {
+    disputed = true;
+    await start();
+    const res = await send(
+      'post',
+      '/admin/payouts/SF-AAAAAAAA/approve',
+      'admin',
+    ).expect(409);
+    expect(res.body.error).toBe('DISPUTE_OPEN');
+    expect(transferCalls).toHaveLength(0);
+  });
 
   it('lets only an administrator in', async () => {
     await start();
