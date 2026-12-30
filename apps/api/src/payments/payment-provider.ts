@@ -56,6 +56,13 @@ export type CheckoutResult =
   | { ok: true; sessionId: string; url: string }
   | { ok: false; reason: 'UNAVAILABLE'; message: string };
 
+// What became of a checkout that was made earlier.
+export type CheckoutLookup =
+  | { state: 'open'; url: string }
+  | { state: 'paid' }
+  | { state: 'expired' }
+  | { state: 'unavailable'; message: string };
+
 export interface PaymentProvider {
   readonly name: string;
   // 'token': the browser sends a one-time token and we charge at once (the simulator).
@@ -66,6 +73,7 @@ export interface PaymentProvider {
   charge(request: ChargeRequest): Promise<ChargeResult>;
   refund(request: RefundRequest): Promise<RefundResult>;
   createCheckout?(request: CheckoutRequest): Promise<CheckoutResult>;
+  findCheckout?(sessionId: string): Promise<CheckoutLookup>;
 }
 
 export type ProviderChoice =

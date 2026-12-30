@@ -62,6 +62,8 @@ export const ORDER_ATTEMPT_REFUNDED_MESSAGE =
   'This order did not go through and your payment was refunded. Please start a new checkout.';
 export const PAYMENT_WINDOW_CLOSED_MESSAGE =
   'The time to pay for this order has passed. Please start a new order.';
+export const PAYMENT_CONFIRMING_MESSAGE =
+  'We are confirming your payment. Please do not pay again. Check My orders shortly.';
 export const CANNOT_CONFIRM_MESSAGE =
   'This order cannot be confirmed yet. It must be completed by the restaurant first.';
 export const CANNOT_REPORT_MESSAGE =
@@ -236,6 +238,35 @@ export class OrdersService {
     const payments = this.payments;
     if (!payments?.createCheckout) {
       throw refusal(503, 'PAYMENTS_UNAVAILABLE', PAYMENTS_UNAVAILABLE_MESSAGE);
+    }
+    // A checkout already saved for this order is reused, never made again.
+    const saved = await this.prisma.payment.findFirst({
+      where: { orderId: order.id },
+      orderBy: { createdAt: 'desc' },
+      select: { stripeCheckoutSessionId: true },
+    });
+    if (saved?.stripeCheckoutSessionId && payments.findCheckout) {
+      const found = await payments.findCheckout(saved.stripeCheckoutSessionId);
+      if (found.state === 'open') {
+        return {
+          ...(await this.findOne(user, order.reference)),
+          checkoutUrl: found.url,
+        };
+      }
+      if (found.state === 'paid') {
+        throw refusal(409, 'PAYMENT_CONFIRMING', PAYMENT_CONFIRMING_MESSAGE);
+      }
+      if (found.state === 'expired') {
+        throw refusal(
+          409,
+          'PAYMENT_WINDOW_CLOSED',
+          PAYMENT_WINDOW_CLOSED_MESSAGE,
+        );
+      }
+      this.logger.error(
+        `Could not read checkout for ${order.reference}: ${found.message}`,
+      );
+      throw refusal(503, 'PAYMENT_UNAVAILABLE', PAYMENTS_UNAVAILABLE_MESSAGE);
     }
     const account = await this.prisma.user.findUnique({
       where: { id: user.id },

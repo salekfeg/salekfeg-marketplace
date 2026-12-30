@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import type {
   ChargeRequest,
   ChargeResult,
+  CheckoutLookup,
   CheckoutRequest,
   CheckoutResult,
   PaymentProvider,
@@ -69,6 +70,25 @@ export class StripePaymentProvider implements PaymentProvider {
       return {
         ok: false,
         reason: 'UNAVAILABLE',
+        message:
+          error instanceof Error ? error.message : 'Stripe is unavailable.',
+      };
+    }
+  }
+
+  // Reads a checkout again. Creating it a second time would fail: Stripe refuses a repeated key
+  // when any detail differs, and the expiry time is different on every attempt.
+  async findCheckout(sessionId: string): Promise<CheckoutLookup> {
+    try {
+      const session = await this.stripe.checkout.sessions.retrieve(sessionId);
+      if (session.status === 'complete') return { state: 'paid' };
+      if (session.status === 'open' && session.url) {
+        return { state: 'open', url: session.url };
+      }
+      return { state: 'expired' };
+    } catch (error) {
+      return {
+        state: 'unavailable',
         message:
           error instanceof Error ? error.message : 'Stripe is unavailable.',
       };

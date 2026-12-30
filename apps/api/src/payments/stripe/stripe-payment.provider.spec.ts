@@ -115,3 +115,26 @@ describe('StripePaymentProvider', () => {
     expect(result.ok).toBe(false);
   });
 });
+
+describe('StripePaymentProvider.findCheckout', () => {
+  const lookup = (session: { status: string; url: string | null }) =>
+    new StripePaymentProvider('sk_test_x', {
+      checkout: { sessions: { retrieve: async () => session } },
+    } as unknown as Stripe).findCheckout('cs_1');
+
+  it('gives back the address of an open checkout', async () => {
+    expect(await lookup({ status: 'open', url: 'https://x.test/p' })).toEqual({
+      state: 'open',
+      url: 'https://x.test/p',
+    });
+  });
+
+  it('tells a paid checkout apart from an expired one', async () => {
+    expect(await lookup({ status: 'complete', url: null })).toEqual({
+      state: 'paid',
+    });
+    expect(await lookup({ status: 'expired', url: null })).toEqual({
+      state: 'expired',
+    });
+  });
+});

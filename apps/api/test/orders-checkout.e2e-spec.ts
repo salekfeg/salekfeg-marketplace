@@ -29,6 +29,7 @@ let restaurant: Row = {};
 let checkoutCalls: CheckoutRequest[] = [];
 let checkoutWorks = true;
 let chargeCalls = 0;
+let checkoutState: 'open' | 'paid' | 'expired' = 'open';
 
 const matches = (row: Row, where: Row = {}) =>
   Object.entries(where).every(([key, value]) =>
@@ -46,6 +47,13 @@ const provider: PaymentProvider = {
     return { ok: false, reason: 'UNAVAILABLE', message: 'not used' };
   },
   refund: async () => ({ ok: true, refundReference: 're_1' }),
+  findCheckout: async (sessionId) =>
+    checkoutState === 'open'
+      ? {
+          state: 'open',
+          url: `https://checkout.stripe.test/${sessionId.slice(3)}`,
+        }
+      : { state: checkoutState },
   createCheckout: async (input) => {
     checkoutCalls.push(input);
     return checkoutWorks
@@ -148,6 +156,8 @@ const prismaMock = {
     },
   },
   payment: {
+    findFirst: async ({ where }: { where: Row }) =>
+      paymentRows.filter((r) => matches(r, where)).at(-1) ?? null,
     create: async ({ data }: { data: Row }) => {
       if (
         paymentRows.some(
@@ -187,6 +197,7 @@ describe('Orders with a hosted checkout (e2e)', () => {
     checkoutCalls = [];
     checkoutWorks = true;
     chargeCalls = 0;
+    checkoutState = 'open';
     restaurant = {
       id: RESTAURANT_ID,
       name: 'Mama Put',
@@ -264,10 +275,7 @@ describe('Orders with a hosted checkout (e2e)', () => {
     expect(second.body.checkoutUrl).toBe(first.body.checkoutUrl);
     expect(orders).toHaveLength(1);
     expect(paymentRows).toHaveLength(1);
-    expect(checkoutCalls.map((c) => c.idempotencyKey)).toEqual([
-      `checkout-${orders[0].id}`,
-      `checkout-${orders[0].id}`,
-    ]);
+    expect(checkoutCalls).toHaveLength(1);
   });
 
   it('keeps the order waiting when Stripe cannot start the checkout', async () => {
@@ -330,10 +338,22 @@ describe('Orders with a hosted checkout (e2e)', () => {
       expect(resumed.body.checkoutUrl).toBe(placed.body.checkoutUrl);
       expect(orders).toHaveLength(1);
       expect(paymentRows).toHaveLength(1);
-      expect(checkoutCalls.map((c) => c.idempotencyKey)).toEqual([
-        `checkout-${orders[0].id}`,
-        `checkout-${orders[0].id}`,
-      ]);
+      // Made once, then read back.
+      expect(checkoutCalls).toHaveLength(1);
+    });
+
+    it.each([
+      ['paid', 'PAYMENT_CONFIRMING'],
+      ['expired', 'PAYMENT_WINDOW_CLOSED'],
+    ] as const)('makes no new checkout once it is %s', async (state, error) => {
+      const placed = await send('/orders', body()).expect(201);
+      checkoutState = state;
+      const res = await send(
+        `/orders/${placed.body.reference}/resume-payment`,
+        {},
+      ).expect(409);
+      expect(res.body.error).toBe(error);
+      expect(checkoutCalls).toHaveLength(1);
     });
 
     it('refuses once the 30 minute payment window is nearly over', async () => {
