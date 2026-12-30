@@ -279,7 +279,7 @@ export class OrdersService {
       amountInPence: order.totalInPence,
       currency: order.currency,
       customerEmail: account?.email,
-      successUrl: `${origin}/orders?payment=success`,
+      successUrl: `${origin}/orders?payment=success&order=${order.reference}`,
       cancelUrl: `${origin}/orders?payment=cancelled`,
       idempotencyKey: `checkout-${order.id}`,
     });

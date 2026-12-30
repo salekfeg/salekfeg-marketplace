@@ -20,19 +20,24 @@ export function MyOrders() {
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
   const [returned, setReturned] = useState<string | null>(null);
+  // The order the customer has just paid for, taken from the address Stripe sent them back to.
+  const [paidReference, setPaidReference] = useState<string | null>(null);
 
   // Reloads every 30 seconds so status changes appear.
   useEffect(() => {
     if (status !== "authenticated") return;
     let stopped = false;
     // Coming back from the payment page: check more often until the payment shows up.
-    const payment = new URLSearchParams(window.location.search).get("payment");
+    const query = new URLSearchParams(window.location.search);
+    const payment = query.get("payment");
+    const reference = query.get("order");
     const load = () =>
       listOrders().then(
         (next) => {
           if (stopped) return;
           setOrders(next);
           setReturned(payment);
+          setPaidReference(payment === "success" ? reference : null);
         },
         () => !stopped && setError("We could not load your orders. Please try again."),
       );
@@ -95,9 +100,13 @@ export function MyOrders() {
     return <Link href="/login" className="underline">Log in to see your orders</Link>;
   }
 
+  // True until Stripe's confirmation reaches us.
+  const confirming = (order: Order) =>
+    order.status === "PENDING_PAYMENT" && order.reference === paidReference;
+
   return (
     <>
-      {returned === "success" ? (
+      {returned === "success" && (!paidReference || orders?.some(confirming)) ? (
         <p role="status" className="mb-4 text-sm font-semibold">
           Thank you. We are confirming your payment. This page updates by itself.
         </p>
@@ -118,7 +127,8 @@ export function MyOrders() {
             <li key={order.reference} className="rounded-2xl border border-border bg-card p-4">
               <p className="font-semibold">{order.restaurantName}</p>
               <p className="text-sm">
-                {order.reference} · {formatPence(order.totals.totalInPence)} · {order.statusLabel}
+                {order.reference} · {formatPence(order.totals.totalInPence)} ·{" "}
+                {confirming(order) ? "Confirming your payment" : order.statusLabel}
               </p>
               {order.statusReason ? <p className="text-sm">{order.statusReason}</p> : null}
               {order.status === "COMPLETED" && order.receivedConfirmedAt ? (
@@ -133,7 +143,7 @@ export function MyOrders() {
                   <Button onClick={() => problem(order.reference)}>Report a problem</Button>
                 </div>
               ) : null}
-              {order.status === "PENDING_PAYMENT" ? (
+              {order.status === "PENDING_PAYMENT" && !confirming(order) ? (
                 <Button className="mt-2" onClick={() => continuePayment(order.reference)}>
                   Continue to payment
                 </Button>

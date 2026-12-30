@@ -47,31 +47,13 @@ import { StripePayoutGateway } from './stripe/stripe-payout.gateway.js';
         return new StripeConnectGateway(key);
       },
     },
-    /*{
+    {
       provide: PAYOUT_GATEWAY,
       useFactory: () => {
         const key = process.env.STRIPE_SECRET_KEY?.trim();
         return key ? new StripePayoutGateway(key) : null;
       },
-    }*/{
-  provide: PAYOUT_GATEWAY,
-  useFactory: () => {
-    const key = process.env.STRIPE_SECRET_KEY?.trim();
-
-    if (!key) return null;
-
-    const gateway = new StripePayoutGateway(key);
-
-    void gateway.inspectCharge().catch((error) => {
-      new Logger('Payments').error(
-        'Stripe charge diagnostic failed',
-        error instanceof Error ? error.stack : String(error),
-      );
-    });
-
-    return gateway;
-  },
-},
+    },
   ],
   exports: [
     PAYMENT_PROVIDER,
