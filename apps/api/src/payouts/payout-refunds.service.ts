@@ -145,47 +145,14 @@ export class PayoutRefundsService {
     }
 
     if (from === 'restaurant' && transfer.status === 'SUCCEEDED') {
-      await this.prisma.order.updateMany({
-        where: { id: order.id, payoutStatus: 'TRANSFERRED' },
-        data: { payoutStatus: 'CANCELLED' },
-      });
-      // Stripe remembers a refusal against its key, so each new try after one needs a new key.
-      const refused = await this.prisma.auditLog.count({
-        where: { action: 'payout.reversal_refused', targetId: order.id },
-      });
-      const result = await gateway.reverseTransfer({
-        transferId: transfer.stripeTransferId!,
-        // What the restaurant still holds, after any part refunds.
-        amountInPence: order.restaurantEarningsInPence,
-        idempotencyKey: `reversal-${transfer.id}-${refused + 1}`,
-      });
-      if (!result.ok) {
-        this.logger.error(`Reversal for ${reference}: ${result.message}`);
-        if (!result.definitive) {
-          throw refusal(
-            503,
-            'REVERSAL_UNCONFIRMED',
-            'Stripe did not answer. The customer has not been refunded. Try again to check.',
-          );
-        }
-        await this.prisma.order.updateMany({
-          where: { id: order.id, payoutStatus: 'CANCELLED' },
-          data: { payoutStatus: 'TRANSFERRED' },
-        });
-        await log('payout.reversal_refused');
-        throw refusal(
-          409,
-          'REVERSAL_REFUSED',
-          `Stripe could not take the money back: ${result.message} The customer has not been refunded.`,
-        );
-      }
-      await this.prisma.transfer.updateMany({
-        where: { id: transfer.id },
-        data: { status: 'REVERSED' },
-      });
-      await log('payout.reversed_for_refund', {
-        reversalId: result.transferId,
-      });
+      await this.takeBack(
+        gateway,
+        order,
+        transfer,
+        reference,
+        log,
+        'payout.reversed_for_refund',
+      );
     }
 
     const refunded = await payments.refund({
@@ -450,5 +417,155 @@ export class PayoutRefundsService {
       );
     });
     return { reference, refunded: true };
+  }
+
+  // The bank took the money back from Salekfeg after the restaurant had been paid. The customer
+  // already has it, so nothing is refunded here: staff only decide who bears the loss.
+  async settleLostDispute(
+    admin: AuthenticatedUser,
+    reference: string,
+    from: RefundSource,
+    note: string,
+    ipAddress?: string,
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { reference },
+      select: {
+        id: true,
+        payoutStatus: true,
+        disputeStatus: true,
+        disputeLossPaidBy: true,
+        restaurantEarningsInPence: true,
+        restaurant: { select: { ownerId: true } },
+        transfers: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { id: true, stripeTransferId: true, status: true },
+        },
+      },
+    });
+    if (!order) throw new NotFoundException('Order not found.');
+    if (order.restaurant.ownerId === admin.id) {
+      throw refusal(
+        409,
+        'OWN_RESTAURANT',
+        'You cannot decide this for your own restaurant.',
+      );
+    }
+    const transfer = order.transfers[0];
+    if (
+      order.disputeStatus !== 'LOST' ||
+      order.disputeLossPaidBy !== null ||
+      !['TRANSFERRED', 'CANCELLED'].includes(order.payoutStatus) ||
+      (transfer?.status !== 'SUCCEEDED' && transfer?.status !== 'REVERSED')
+    ) {
+      throw refusal(
+        409,
+        'NOTHING_TO_SETTLE',
+        'There is no lost dispute to settle on this order.',
+      );
+    }
+    // Once money has left the restaurant, or may have, "Salekfeg pays" would be untrue.
+    if (from === 'platform' && order.payoutStatus !== 'TRANSFERRED') {
+      throw refusal(
+        409,
+        'REVERSAL_UNCONFIRMED',
+        'Money has been, or may have been, taken from the restaurant. Choose the restaurant.',
+      );
+    }
+    const log = (action: string, extra: Record<string, string> = {}) =>
+      this.audit.record({
+        actorId: admin.id,
+        action,
+        targetType: 'order',
+        targetId: order.id,
+        metadata: { reference, from, note, ...extra },
+        ipAddress,
+      });
+
+    if (from === 'restaurant' && transfer.status === 'SUCCEEDED') {
+      if (!this.gateway) {
+        throw refusal(503, 'PAYOUTS_NOT_CONFIGURED', 'Stripe is not set up.');
+      }
+      await this.takeBack(
+        this.gateway,
+        order,
+        transfer,
+        reference,
+        log,
+        'payout.reversed_for_dispute',
+      );
+    }
+
+    const { count } = await this.prisma.order.updateMany({
+      where: {
+        id: order.id,
+        disputeLossPaidBy: null,
+        // So "Salekfeg pays" cannot be recorded while a reversal is under way.
+        ...(from === 'platform'
+          ? { payoutStatus: 'TRANSFERRED' as const }
+          : {}),
+      },
+      data: { disputeLossPaidBy: from },
+    });
+    if (count !== 1) {
+      throw refusal(
+        409,
+        'ORDER_CHANGED',
+        'The order changed. Reload the page.',
+      );
+    }
+    await log('order.dispute_loss_settled');
+    return { reference, settled: true };
+  }
+
+  // Takes the restaurant's earnings back. The payout is marked CANCELLED before Stripe is asked.
+  private async takeBack(
+    gateway: PayoutGateway,
+    order: { id: string; restaurantEarningsInPence: number },
+    transfer: { id: string; stripeTransferId: string | null },
+    reference: string,
+    log: (action: string, extra?: Record<string, string>) => Promise<unknown>,
+    doneAction: string,
+  ): Promise<void> {
+    await this.prisma.order.updateMany({
+      where: { id: order.id, payoutStatus: 'TRANSFERRED' },
+      data: { payoutStatus: 'CANCELLED' },
+    });
+    // Stripe remembers a refusal against its key, so each new try after one needs a new key.
+    const refused = await this.prisma.auditLog.count({
+      where: { action: 'payout.reversal_refused', targetId: order.id },
+    });
+    const result = await gateway.reverseTransfer({
+      transferId: transfer.stripeTransferId!,
+      // What the restaurant still holds, after any part refunds.
+      amountInPence: order.restaurantEarningsInPence,
+      idempotencyKey: `reversal-${transfer.id}-${refused + 1}`,
+    });
+    if (!result.ok) {
+      this.logger.error(`Reversal for ${reference}: ${result.message}`);
+      if (!result.definitive) {
+        throw refusal(
+          503,
+          'REVERSAL_UNCONFIRMED',
+          'Stripe did not answer. Nothing else has changed. Try again to check.',
+        );
+      }
+      await this.prisma.order.updateMany({
+        where: { id: order.id, payoutStatus: 'CANCELLED' },
+        data: { payoutStatus: 'TRANSFERRED' },
+      });
+      await log('payout.reversal_refused');
+      throw refusal(
+        409,
+        'REVERSAL_REFUSED',
+        `Stripe could not take the money back: ${result.message} Nothing else has changed.`,
+      );
+    }
+    await this.prisma.transfer.updateMany({
+      where: { id: transfer.id },
+      data: { status: 'REVERSED' },
+    });
+    await log(doneAction, { reversalId: result.transferId });
   }
 }

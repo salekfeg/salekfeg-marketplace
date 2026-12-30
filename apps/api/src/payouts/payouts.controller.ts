@@ -146,6 +146,24 @@ export class PayoutsController {
     );
   }
 
+  @Throttle(APPROVE_LIMIT)
+  @Post(':reference/dispute-loss')
+  @HttpCode(200)
+  disputeLoss(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('reference') reference: string,
+    @Body() dto: RefundDto,
+    @Req() req: Request,
+  ) {
+    return this.refunds.settleLostDispute(
+      admin,
+      reference,
+      dto.from,
+      dto.note,
+      req.ip,
+    );
+  }
+
   @Post(':reference/clear-problem')
   @HttpCode(200)
   clearProblem(

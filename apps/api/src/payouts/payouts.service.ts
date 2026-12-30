@@ -74,6 +74,7 @@ const select = {
   completedAt: true,
   problemReportedAt: true,
   disputeStatus: true,
+  disputeLossPaidBy: true,
   problemNote: true,
   restaurant: {
     select: {
@@ -505,6 +506,14 @@ export class PayoutsService {
       })),
       canApprove: blockers.length === 0,
       disputeStatus: row.disputeStatus,
+      disputeLossPaidBy: row.disputeLossPaidBy,
+      canSettleDispute:
+        row.disputeStatus === 'LOST' &&
+        !row.disputeLossPaidBy &&
+        row.restaurant.ownerId !== adminId &&
+        (row.payoutStatus === 'TRANSFERRED' ||
+          row.payoutStatus === 'CANCELLED') &&
+        (transfer?.status === 'SUCCEEDED' || transfer?.status === 'REVERSED'),
       refundedInPartInPence: row.refunds
         .filter((r) => r.status === 'DONE')
         .reduce((sum, r) => sum + r.amountInPence, 0),

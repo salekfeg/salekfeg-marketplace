@@ -17,6 +17,8 @@ function setup(start: Record<string, string> = {}) {
       findUnique: async () => ({
         id: 'o1',
         paymentStatus: state.paymentStatus,
+        disputeStatus: (state as any).disputeStatus ?? null,
+        disputeLossPaidBy: (state as any).disputeLossPaidBy ?? null,
         restaurantEarningsInPence: 900,
         refunds: [],
         payoutStatus: state.payoutStatus,
@@ -69,7 +71,9 @@ function setup(start: Record<string, string> = {}) {
   );
   const run = (from: 'restaurant' | 'platform') =>
     service.refund(admin, 'SF-1', from, 'Food was missing');
-  return { state, reverseTransfer, refund, run };
+  const settle = (from: 'restaurant' | 'platform') =>
+    service.settleLostDispute(admin, 'SF-1', from, 'Bank sided with customer');
+  return { state, reverseTransfer, refund, run, settle };
 }
 
 describe('refunding after the restaurant was paid', () => {
@@ -145,5 +149,40 @@ describe('refunding after the restaurant was paid', () => {
     const t = setup({ payoutStatus: 'ELIGIBLE' });
     await expect(t.run('platform')).rejects.toMatchObject({ status: 409 });
     expect(t.refund).not.toHaveBeenCalled();
+  });
+});
+
+describe('a dispute lost after the restaurant was paid', () => {
+  const lost = () => setup({ disputeStatus: 'LOST' });
+
+  it('takes the earnings back without refunding the customer again', async () => {
+    const t = lost();
+    await t.settle('restaurant');
+    expect(t.reverseTransfer).toHaveBeenCalledTimes(1);
+    expect(t.refund).not.toHaveBeenCalled();
+    expect(t.state).toMatchObject({
+      transferStatus: 'REVERSED',
+      disputeLossPaidBy: 'restaurant',
+    });
+    await expect(t.settle('restaurant')).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('records that Salekfeg covers it without touching Stripe', async () => {
+    const t = lost();
+    await t.settle('platform');
+    expect(t.reverseTransfer).not.toHaveBeenCalled();
+    expect(t.state).toMatchObject({ disputeLossPaidBy: 'platform' });
+  });
+
+  it('decides nothing when Stripe refuses the reversal', async () => {
+    const t = lost();
+    t.reverseTransfer.mockResolvedValueOnce({
+      ok: false,
+      definitive: true,
+      message: 'Insufficient funds.',
+    });
+    await expect(t.settle('restaurant')).rejects.toMatchObject({ status: 409 });
+    expect(t.state).toMatchObject({ payoutStatus: 'TRANSFERRED' });
+    expect(t.state).not.toHaveProperty('disputeLossPaidBy');
   });
 });

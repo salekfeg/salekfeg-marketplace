@@ -322,6 +322,8 @@ model ChefPortfolioImage {
 model Order {
   // Set from Stripe's dispute events. Empty means there has never been a dispute.
   disputeStatus DisputeStatus?
+  // Who bore a dispute lost after the restaurant was paid: "restaurant" or "platform".
+  disputeLossPaidBy String?
   disputeId     String?
   id                    String          @id @default(uuid())
   reference             String          @unique // what people see and quote, for example "SF-7K3M9QXA"

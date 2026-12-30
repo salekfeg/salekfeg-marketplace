@@ -26,6 +26,8 @@ type Payout = {
   blockers: { code: string; message: string }[];
   canApprove: boolean;
   disputeStatus: "OPEN" | "WON" | "LOST" | null;
+  disputeLossPaidBy: "restaurant" | "platform" | null;
+  canSettleDispute: boolean;
   canRefund: boolean;
   canPartRefund: boolean;
   refundedInPartInPence: number;
@@ -147,6 +149,20 @@ export function AdminPayouts() {
       },
     });
 
+  const settleDispute = (row: Payout, from: Payer) =>
+    open({
+      title: from === "restaurant" ? "Recover from the restaurant" : "Salekfeg covers the loss",
+      description: `Order ${row.reference}. The bank has already given the customer the money back, so nothing is refunded here.`,
+      confirmLabel: from === "restaurant" ? "Take money back" : "Record decision",
+      destructive: true,
+      fields: [{ name: "note", label: "Reason", kind: "text" }],
+      summary: () => [
+        [`Taken back from ${row.restaurantName}`, formatPence(from === "restaurant" ? row.restaurantEarningsInPence : 0)],
+      ],
+      onConfirm: ({ note }) =>
+        send(row, "dispute-loss", { from, note: note.trim() }, `Dispute loss settled on ${row.reference}.`),
+    });
+
   const clearProblem = (row: Payout) =>
     open({
       title: "Settle the problem",
@@ -202,6 +218,13 @@ export function AdminPayouts() {
                   {{ OPEN: "Dispute open: waiting for the bank", WON: "Dispute won", LOST: "Dispute lost" }[row.disputeStatus]}
                 </p>
               ) : null}
+              {row.disputeLossPaidBy ? (
+                <p className="text-sm">
+                  {row.disputeLossPaidBy === "restaurant"
+                    ? "Loss recovered from the restaurant"
+                    : "Loss covered by Salekfeg"}
+                </p>
+              ) : null}
               {row.refundedInPartInPence > 0 ? (
                 <p className="text-sm">Part refunded: {formatPence(row.refundedInPartInPence)}</p>
               ) : null}
@@ -229,6 +252,12 @@ export function AdminPayouts() {
                   <Button onClick={() => approve(row)}>
                     {tab === "approved" ? "Check and finish payout" : "Approve payout"}
                   </Button>
+                ) : null}
+                {row.canSettleDispute ? (
+                  <>
+                    <Button onClick={() => settleDispute(row, "restaurant")}>Recover from restaurant</Button>
+                    <Button onClick={() => settleDispute(row, "platform")}>Salekfeg covers it</Button>
+                  </>
                 ) : null}
                 {row.canRefund ? (
                   <>
