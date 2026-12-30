@@ -113,7 +113,9 @@ export class StripePaymentProvider implements PaymentProvider {
         },
         // The same refund asked for twice is made once.
         {
-          idempotencyKey: `refund-${request.paymentReference}-${request.amountInPence}`,
+          idempotencyKey:
+            request.idempotencyKey ??
+            `refund-${request.paymentReference}-${request.amountInPence}`,
         },
       );
       return { ok: true, refundReference: refund.id };

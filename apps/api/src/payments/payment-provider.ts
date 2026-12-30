@@ -26,8 +26,10 @@ export type ChargeResult =
 
 export interface RefundRequest {
   paymentReference: string;
-  // Whole pence. Only full refunds are supported for now.
+  // Whole pence.
   amountInPence: number;
+  // Needed for part refunds: two of the same size must not be treated as one.
+  idempotencyKey?: string;
 }
 
 export type RefundFailure =

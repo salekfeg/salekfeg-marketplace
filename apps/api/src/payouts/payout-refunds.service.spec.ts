@@ -17,17 +17,23 @@ function setup(start: Record<string, string> = {}) {
       findUnique: async () => ({
         id: 'o1',
         paymentStatus: state.paymentStatus,
+        restaurantEarningsInPence: 900,
+        refunds: [],
         payoutStatus: state.payoutStatus,
         restaurant: { ownerId: 'owner-1' },
         payments: [
-          { id: 'p1', stripePaymentIntentId: 'pi_1', amountInPence: 1000 },
+          {
+            id: 'p1',
+            stripePaymentIntentId: 'pi_1',
+            amountInPence: 1000,
+            refundedInPence: 0,
+          },
         ],
         transfers: [
           {
             id: 't1',
             stripeTransferId: 'tr_1',
             status: state.transferStatus,
-            amountInPence: 900,
           },
         ],
       }),

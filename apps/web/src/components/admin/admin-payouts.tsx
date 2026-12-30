@@ -25,6 +25,9 @@ type Payout = {
   blockers: { code: string; message: string }[];
   canApprove: boolean;
   canRefund: boolean;
+  canPartRefund: boolean;
+  refundedInPartInPence: number;
+  unfinishedRefund: { amountInPence: number; paidBy: "restaurant" | "platform" } | null;
 };
 
 const TABS = [
@@ -91,6 +94,36 @@ export function AdminPayouts() {
     setVersion((v) => v + 1);
   }
 
+  async function partRefund(row: Payout, from: "restaurant" | "platform", pending?: number) {
+    let amountInPence = pending;
+    if (amountInPence === undefined) {
+      const typed = window
+        .prompt(`How much should the customer get back for order ${row.reference}? Type pounds, for example 5.00`)
+        ?.trim();
+      if (!typed) return;
+      if (!/^\d+(\.\d{1,2})?$/.test(typed)) {
+        setError("Type the amount in pounds, for example 5.00");
+        return;
+      }
+      amountInPence = Math.round(Number(typed) * 100);
+    }
+    const who = from === "restaurant" ? row.restaurantName : "Salekfeg";
+    const note = window
+      .prompt(`Refund ${formatPence(amountInPence)}, paid by ${who}. This cannot be undone. Type the reason to continue.`)
+      ?.trim();
+    if (!note) return;
+    setError("");
+    try {
+      await apiRequest(`/admin/payouts/${encodeURIComponent(row.reference)}/part-refund`, {
+        method: "POST",
+        body: { amountInPence, from, note },
+      });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Something went wrong.");
+    }
+    setVersion((v) => v + 1);
+  }
+
   async function clearProblem(row: Payout) {
     const note = window.prompt("How was the problem settled? This is recorded.")?.trim();
     if (!note) return;
@@ -144,6 +177,9 @@ export function AdminPayouts() {
                 Order {row.orderStatus} · payment {row.paymentStatus} · payout {row.payoutStatus} · Stripe account{" "}
                 {row.connectedAccount ?? "none"}
               </p>
+              {row.refundedInPartInPence > 0 ? (
+                <p className="text-sm">Part refunded: {formatPence(row.refundedInPartInPence)}</p>
+              ) : null}
               {row.approval ? (
                 <p className="text-sm">
                   Approved by {row.approval.approvedBy} on {new Date(row.approval.approvedAt).toLocaleString("en-GB")}
@@ -173,6 +209,20 @@ export function AdminPayouts() {
                   <>
                     <Button onClick={() => refund(row, "restaurant")}>Refund, restaurant pays</Button>
                     <Button onClick={() => refund(row, "platform")}>Refund, Salekfeg pays</Button>
+                  </>
+                ) : null}
+                {row.unfinishedRefund ? (
+                  <Button
+                    onClick={() =>
+                      partRefund(row, row.unfinishedRefund!.paidBy, row.unfinishedRefund!.amountInPence)
+                    }
+                  >
+                    Finish refund of {formatPence(row.unfinishedRefund.amountInPence)}
+                  </Button>
+                ) : row.canPartRefund ? (
+                  <>
+                    <Button onClick={() => partRefund(row, "restaurant")}>Part refund, restaurant pays</Button>
+                    <Button onClick={() => partRefund(row, "platform")}>Part refund, Salekfeg pays</Button>
                   </>
                 ) : null}
                 {row.problemNote ? (

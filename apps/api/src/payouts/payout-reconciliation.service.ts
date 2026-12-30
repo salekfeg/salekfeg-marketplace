@@ -65,8 +65,8 @@ export class PayoutReconciliationService {
     });
     if (!transfer) return false;
     if (!fully) {
-      this.logger.warn(
-        `Transfer ${transferId} was partly reversed. Check order ${transfer.orderId}.`,
+      this.logger.log(
+        `Transfer ${transferId} was partly reversed for order ${transfer.orderId}.`,
       );
       return false;
     }

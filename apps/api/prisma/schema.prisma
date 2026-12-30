@@ -367,6 +367,7 @@ model Order {
   payments        Payment[]
   transfers       Transfer[]
   payoutApprovals PayoutApproval[]
+  refunds         OrderRefund[]
 
   @@unique([customerId, checkoutKey])
   @@index([customerId, createdAt])
@@ -587,4 +588,32 @@ model PaymentWebhook {
 
   @@index([processingStatus, createdAt])
   @@map("payment_webhooks")
+}
+
+// One part refund. It is saved before Stripe is asked, so an interrupted one can be finished.
+// A partial unique index in the migration allows only ONE unfinished refund per order.
+model OrderRefund {
+  id                    String            @id @default(uuid())
+  orderId               String
+  amountInPence         Int
+  refundedBeforeInPence Int // what had already been refunded when this one started
+  restaurantShareInPence Int // what comes out of the restaurant's earnings, 0 if Salekfeg pays
+  paidBy                String // "restaurant" or "platform"
+  note                  String
+  status                OrderRefundStatus @default(PENDING)
+  reversalId            String?
+  createdById           String
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("order_refunds")
+}
+
+enum OrderRefundStatus {
+  PENDING
+  DONE
+  FAILED
 }

@@ -11,7 +11,14 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, Length } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Length,
+  Min,
+} from 'class-validator';
 import type { Request } from 'express';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Roles } from '../auth/roles.decorator.js';
@@ -66,6 +73,12 @@ class RefundDto {
   note!: string;
 }
 
+class PartRefundDto extends RefundDto {
+  @IsInt()
+  @Min(1)
+  amountInPence!: number;
+}
+
 // At most 60 approvals an hour from one IP address.
 const APPROVE_LIMIT = { default: { limit: 60, ttl: 60 * 60 * 1000 } };
 
@@ -112,6 +125,25 @@ export class PayoutsController {
     @Req() req: Request,
   ) {
     return this.refunds.refund(admin, reference, dto.from, dto.note, req.ip);
+  }
+
+  @Throttle(APPROVE_LIMIT)
+  @Post(':reference/part-refund')
+  @HttpCode(200)
+  partRefund(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('reference') reference: string,
+    @Body() dto: PartRefundDto,
+    @Req() req: Request,
+  ) {
+    return this.refunds.refundPart(
+      admin,
+      reference,
+      dto.amountInPence,
+      dto.from,
+      dto.note,
+      req.ip,
+    );
   }
 
   @Post(':reference/clear-problem')

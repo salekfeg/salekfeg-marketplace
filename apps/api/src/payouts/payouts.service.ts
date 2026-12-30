@@ -97,6 +97,10 @@ const select = {
       idempotencyKey: true,
     },
   },
+  refunds: {
+    where: { status: { in: ['PENDING', 'DONE'] } },
+    select: { status: true, amountInPence: true, paidBy: true },
+  },
   payoutApprovals: {
     orderBy: { createdAt: 'desc' },
     take: 1,
@@ -276,6 +280,8 @@ export class PayoutsService {
             id: order.id,
             payoutStatus: { in: ['ELIGIBLE', 'FAILED'] },
             problemReportedAt: null,
+            // A part refund may have lowered the amount since the page was read.
+            restaurantEarningsInPence: order.restaurantEarningsInPence,
           },
           data: { payoutStatus: 'APPROVED' },
         });
@@ -284,6 +290,16 @@ export class PayoutsService {
             409,
             'PAYOUT_BUSY',
             'This payout has already been approved.',
+          );
+
+        const unfinished = await tx.orderRefund.count({
+          where: { orderId: order.id, status: 'PENDING' },
+        });
+        if (unfinished > 0)
+          throw refusal(
+            409,
+            'REFUND_UNFINISHED',
+            'Finish the part refund on this order first.',
           );
 
         const attempts = await tx.transfer.count({
@@ -451,6 +467,17 @@ export class PayoutsService {
         message: PAYOUT_BLOCKER_MESSAGES[code],
       })),
       canApprove: blockers.length === 0,
+      refundedInPartInPence: row.refunds
+        .filter((r) => r.status === 'DONE')
+        .reduce((sum, r) => sum + r.amountInPence, 0),
+      unfinishedRefund: row.refunds.find((r) => r.status === 'PENDING') ?? null,
+      canPartRefund:
+        row.status === 'COMPLETED' &&
+        row.paymentStatus === 'PAID' &&
+        row.restaurant.ownerId !== adminId &&
+        ['NOT_ELIGIBLE', 'ELIGIBLE', 'FAILED', 'TRANSFERRED'].includes(
+          row.payoutStatus,
+        ),
       canRefund:
         row.paymentStatus === 'PAID' &&
         row.restaurant.ownerId !== adminId &&

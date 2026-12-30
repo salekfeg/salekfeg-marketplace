@@ -67,6 +67,7 @@ const view = (order: Row) => {
   return {
     ...order,
     transfers: mine.slice(0, 1),
+    refunds: [],
     payoutApprovals: approved.slice(0, 1).map((a) => ({
       ...a,
       employee: {
@@ -78,6 +79,7 @@ const view = (order: Row) => {
 };
 
 const prismaMock = {
+  orderRefund: { count: async () => 0 },
   session: {
     findUnique: async ({ where }: { where: Row }) => {
       const key = Object.keys(WHO).find(
