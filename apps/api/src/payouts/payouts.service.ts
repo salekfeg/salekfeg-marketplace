@@ -451,6 +451,12 @@ export class PayoutsService {
         message: PAYOUT_BLOCKER_MESSAGES[code],
       })),
       canApprove: blockers.length === 0,
+      canRefund:
+        row.paymentStatus === 'PAID' &&
+        row.restaurant.ownerId !== adminId &&
+        (row.payoutStatus === 'TRANSFERRED' ||
+          row.payoutStatus === 'CANCELLED') &&
+        (transfer?.status === 'SUCCEEDED' || transfer?.status === 'REVERSED'),
     };
   }
 }

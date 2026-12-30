@@ -19,6 +19,14 @@ export type TransferResult =
   // not definitive: we do not know, so the SAME key must be used to ask again.
   | { ok: false; definitive: boolean; message: string };
 
+export interface ReversalRequest {
+  transferId: string;
+  amountInPence: number;
+  idempotencyKey: string;
+}
+
 export interface PayoutGateway {
+  // Takes money back from the restaurant's balance. It can be refused if the balance is too low.
+  reverseTransfer(request: ReversalRequest): Promise<TransferResult>;
   createTransfer(request: TransferRequest): Promise<TransferResult>;
 }

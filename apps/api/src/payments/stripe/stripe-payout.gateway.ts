@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 import type {
+  ReversalRequest,
   PayoutGateway,
   TransferRequest,
   TransferResult,
@@ -64,6 +65,31 @@ export class StripePayoutGateway implements PayoutGateway {
         definitive: refused,
         message:
           error instanceof Error ? error.message : 'The transfer failed.',
+      };
+    }
+  }
+
+  async reverseTransfer(request: ReversalRequest): Promise<TransferResult> {
+    try {
+      const reversal = await this.stripe.transfers.createReversal(
+        request.transferId,
+        { amount: request.amountInPence },
+        { idempotencyKey: request.idempotencyKey },
+      );
+      // transferId here is the id of the reversal.
+      return { ok: true, transferId: reversal.id };
+    } catch (error) {
+      const status = (error as { statusCode?: number }).statusCode;
+      return {
+        ok: false,
+        definitive:
+          status !== undefined &&
+          status >= 400 &&
+          status < 500 &&
+          status !== 409 &&
+          status !== 429,
+        message:
+          error instanceof Error ? error.message : 'The reversal failed.',
       };
     }
   }

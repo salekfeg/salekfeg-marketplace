@@ -24,6 +24,7 @@ type Payout = {
   transfer: { status: string; stripeTransferId: string | null; failureReason: string | null } | null;
   blockers: { code: string; message: string }[];
   canApprove: boolean;
+  canRefund: boolean;
 };
 
 const TABS = [
@@ -61,6 +62,29 @@ export function AdminPayouts() {
     setError("");
     try {
       await apiRequest(`/admin/payouts/${encodeURIComponent(row.reference)}/approve`, { method: "POST" });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Something went wrong.");
+    }
+    setVersion((v) => v + 1);
+  }
+
+  async function refund(row: Payout, from: "restaurant" | "platform") {
+    const who =
+      from === "restaurant"
+        ? `${formatPence(row.restaurantEarningsInPence)} will be taken back from ${row.restaurantName}.`
+        : `${row.restaurantName} keeps its money and Salekfeg pays the whole refund.`;
+    const note = window
+      .prompt(
+        `Refund the customer in full for order ${row.reference}. ${who}\n\nThis cannot be undone. Type the reason to continue.`,
+      )
+      ?.trim();
+    if (!note) return;
+    setError("");
+    try {
+      await apiRequest(`/admin/payouts/${encodeURIComponent(row.reference)}/refund`, {
+        method: "POST",
+        body: { from, note },
+      });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong.");
     }
@@ -144,6 +168,12 @@ export function AdminPayouts() {
                   <Button onClick={() => approve(row)}>
                     {tab === "approved" ? "Check and finish payout" : "Approve payout"}
                   </Button>
+                ) : null}
+                {row.canRefund ? (
+                  <>
+                    <Button onClick={() => refund(row, "restaurant")}>Refund, restaurant pays</Button>
+                    <Button onClick={() => refund(row, "platform")}>Refund, Salekfeg pays</Button>
+                  </>
                 ) : null}
                 {row.problemNote ? (
                   <Button onClick={() => clearProblem(row)}>Problem settled</Button>

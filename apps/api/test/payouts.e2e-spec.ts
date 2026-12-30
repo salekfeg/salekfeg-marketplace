@@ -174,6 +174,7 @@ const prismaMock = {
 };
 
 const gateway: PayoutGateway = {
+  reverseTransfer: async () => ({ ok: true, transferId: 'trr_1' }),
   createTransfer: async (input) => {
     transferCalls.push(input);
     return (
@@ -250,6 +251,9 @@ describe('Payout approval (e2e)', () => {
     await start();
     await request(app.getHttpServer()).get('/admin/payouts').expect(401);
     await send('get', '/admin/payouts', 'customer').expect(403);
+    await send('post', '/admin/payouts/SF-AAAAAAAA/refund', 'customer').expect(
+      403,
+    );
     await send('post', '/admin/payouts/SF-AAAAAAAA/approve', 'customer').expect(
       403,
     );

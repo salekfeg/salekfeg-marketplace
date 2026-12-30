@@ -24,6 +24,11 @@ import {
   type OverviewRange,
 } from './payments-overview.service.js';
 import {
+  PayoutRefundsService,
+  REFUND_SOURCES,
+  type RefundSource,
+} from './payout-refunds.service.js';
+import {
   PAYOUT_TABS,
   PayoutsService,
   type PayoutTab,
@@ -51,6 +56,16 @@ class ClearProblemDto {
   note!: string;
 }
 
+class RefundDto {
+  @IsIn(REFUND_SOURCES)
+  from!: RefundSource;
+
+  @Transform(trim)
+  @IsString()
+  @Length(3, 300)
+  note!: string;
+}
+
 // At most 60 approvals an hour from one IP address.
 const APPROVE_LIMIT = { default: { limit: 60, ttl: 60 * 60 * 1000 } };
 
@@ -62,6 +77,7 @@ export class PayoutsController {
   constructor(
     private readonly payouts: PayoutsService,
     private readonly overview: PaymentsOverviewService,
+    private readonly refunds: PayoutRefundsService,
   ) {}
 
   // Totals for the dashboard. Registered before the :reference routes so "overview" is not an order.
@@ -84,6 +100,18 @@ export class PayoutsController {
     @Req() req: Request,
   ) {
     return this.payouts.approve(admin, reference, req.ip);
+  }
+
+  @Throttle(APPROVE_LIMIT)
+  @Post(':reference/refund')
+  @HttpCode(200)
+  refund(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Param('reference') reference: string,
+    @Body() dto: RefundDto,
+    @Req() req: Request,
+  ) {
+    return this.refunds.refund(admin, reference, dto.from, dto.note, req.ip);
   }
 
   @Post(':reference/clear-problem')
