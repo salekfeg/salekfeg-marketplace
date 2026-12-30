@@ -1,5 +1,9 @@
 import { OrderStatus } from '../generated/prisma/client.js';
-import { customerStatusLabel, toOrderView, type CustomerOrderRow } from './order-view.js';
+import {
+  customerStatusLabel,
+  toOrderView,
+  type CustomerOrderRow,
+} from './order-view.js';
 
 const placed = new Date('2026-12-07T12:00:00.000Z');
 const ready = new Date('2026-12-07T12:25:00.000Z');
@@ -59,6 +63,7 @@ describe('toOrderView', () => {
         totalInPence: 1700,
       },
       statusReason: null,
+      refundedInPartInPence: 0,
       placedAt: placed,
       estimatedReadyAt: ready,
       completedAt: null,
@@ -104,7 +109,12 @@ describe('toOrderView', () => {
   });
 
   it('lists the dishes by name, then by id', () => {
-    const base = { unitPriceInPence: 100, quantity: 1, lineTotalInPence: 100, allergens: [] };
+    const base = {
+      unitPriceInPence: 100,
+      quantity: 1,
+      lineTotalInPence: 100,
+      allergens: [],
+    };
     const view = toOrderView(
       row({
         items: [
@@ -115,7 +125,11 @@ describe('toOrderView', () => {
       }),
     );
 
-    expect(view.items.map((item) => item.name)).toEqual(['Rice', 'Soup', 'Soup']);
+    expect(view.items.map((item) => item.name)).toEqual([
+      'Rice',
+      'Soup',
+      'Soup',
+    ]);
   });
 
   it('drops allergen codes it does not know, and gives empty lists for a dish with none', () => {
@@ -142,7 +156,10 @@ describe('toOrderView', () => {
       }),
     );
 
-    expect(view.items[0]).toMatchObject({ allergens: ['FISH'], allergenLabels: ['Fish'] });
+    expect(view.items[0]).toMatchObject({
+      allergens: ['FISH'],
+      allergenLabels: ['Fish'],
+    });
     expect(view.items[1]).toMatchObject({ allergens: [], allergenLabels: [] });
   });
 
@@ -209,13 +226,32 @@ describe('customerStatusLabel', () => {
     ['CANCELLED', 'REFUNDED', 'COLLECTION', 'Cancelled and refunded'],
     ['CANCELLED', 'PAID', 'COLLECTION', 'Cancelled, refund pending'],
     ['EXPIRED', 'REFUNDED', 'COLLECTION', 'Not accepted in time'],
-  ] as const)('%s with payment %s (%s) reads "%s"', (status, payment, fulfilment, label) => {
-    expect(customerStatusLabel(status, payment, fulfilment)).toBe(label);
-  });
+  ] as const)(
+    '%s with payment %s (%s) reads "%s"',
+    (status, payment, fulfilment, label) => {
+      expect(customerStatusLabel(status, payment, fulfilment)).toBe(label);
+    },
+  );
 
   it('has a non-empty label for every status', () => {
     for (const status of Object.values(OrderStatus)) {
-      expect(customerStatusLabel(status, 'PAID', 'COLLECTION').length).toBeGreaterThan(0);
+      expect(
+        customerStatusLabel(status, 'PAID', 'COLLECTION').length,
+      ).toBeGreaterThan(0);
     }
+  });
+});
+describe('part refunds on the customer view', () => {
+  it('shows how much was returned, and nothing else about the payment', () => {
+    const view = toOrderView({
+      reference: 'SF-AAAAAAAA',
+      status: 'COMPLETED',
+      paymentStatus: 'PAID',
+      fulfilment: 'COLLECTION',
+      items: [],
+      payments: [{ refundedInPence: 200 }],
+    } as never);
+    expect(view.refundedInPartInPence).toBe(200);
+    expect(view).not.toHaveProperty('payments');
   });
 });

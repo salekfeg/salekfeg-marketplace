@@ -30,6 +30,11 @@ export const customerOrderSelect = {
   customerConfirmedAt: true,
   problemReportedAt: true,
   createdAt: true,
+  // Only the refunded amount, never the payment's Stripe references.
+  payments: {
+    where: { status: 'PARTIALLY_REFUNDED' },
+    select: { refundedInPence: true },
+  },
   items: {
     select: {
       id: true,
@@ -65,6 +70,7 @@ export interface CustomerOrderRow {
   customerConfirmedAt: Date | null;
   problemReportedAt: Date | null;
   createdAt: Date;
+  payments?: Array<{ refundedInPence: number }>;
   items: Array<{
     id: string;
     name: string;
@@ -154,6 +160,10 @@ export function toOrderView(row: CustomerOrderRow) {
       totalInPence: row.totalInPence,
     },
     statusReason: row.statusReason,
+    refundedInPartInPence: (row.payments ?? []).reduce(
+      (sum, payment) => sum + payment.refundedInPence,
+      0,
+    ),
     placedAt: row.placedAt,
     estimatedReadyAt: row.estimatedReadyAt,
     completedAt: row.completedAt,

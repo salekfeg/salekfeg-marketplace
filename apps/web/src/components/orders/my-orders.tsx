@@ -130,6 +130,13 @@ export function MyOrders() {
                 {order.reference} · {formatPence(order.totals.totalInPence)} ·{" "}
                 {confirming(order) ? "Confirming your payment" : order.statusLabel}
               </p>
+              {order.paymentStatus === "REFUNDED" && order.status === "COMPLETED" ? (
+                <p className="mt-1 text-sm font-semibold">This order was refunded in full.</p>
+              ) : order.refundedInPartInPence > 0 ? (
+                <p className="mt-1 text-sm font-semibold">
+                  {formatPence(order.refundedInPartInPence)} of this order was refunded to you.
+                </p>
+              ) : null}
               {order.statusReason ? <p className="text-sm">{order.statusReason}</p> : null}
               {order.status === "COMPLETED" && order.receivedConfirmedAt ? (
                 <p className="mt-1 text-sm">Thank you for confirming you received this order.</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ActionDialog, type DialogSpec } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { PaymentsOverview } from "@/components/admin/payments-overview";
 import { apiRequest } from "@/lib/api";
@@ -30,6 +31,8 @@ type Payout = {
   unfinishedRefund: { amountInPence: number; paidBy: "restaurant" | "platform" } | null;
 };
 
+type Payer = "restaurant" | "platform";
+
 const TABS = [
   ["awaiting_approval", "Awaiting payout approval"],
   ["awaiting_confirmation", "Awaiting delivery confirmation"],
@@ -44,6 +47,8 @@ export function AdminPayouts() {
   const [rows, setRows] = useState<Payout[] | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
+  const [dialog, setDialog] = useState<{ spec: DialogSpec; id: number } | null>(null);
+  const [done, setDone] = useState("");
 
   useEffect(() => {
     let stopped = false;
@@ -56,88 +61,100 @@ export function AdminPayouts() {
     };
   }, [tab, version]);
 
-  async function approve(row: Payout) {
-    const ok = window.confirm(
-      `Send ${formatPence(row.restaurantEarningsInPence)} to ${row.restaurantName} for order ${row.reference}?\n\n` +
-        "This moves the money to the restaurant's Stripe balance. It cannot be undone from here.",
-    );
-    if (!ok) return;
+  function open(spec: DialogSpec) {
     setError("");
-    try {
-      await apiRequest(`/admin/payouts/${encodeURIComponent(row.reference)}/approve`, { method: "POST" });
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Something went wrong.");
-    }
-    setVersion((v) => v + 1);
+    setDone("");
+    setDialog((previous) => ({ spec, id: (previous?.id ?? 0) + 1 }));
   }
 
-  async function refund(row: Payout, from: "restaurant" | "platform") {
-    const who =
-      from === "restaurant"
-        ? `${formatPence(row.restaurantEarningsInPence)} will be taken back from ${row.restaurantName}.`
-        : `${row.restaurantName} keeps its money and Salekfeg pays the whole refund.`;
-    const note = window
-      .prompt(
-        `Refund the customer in full for order ${row.reference}. ${who}\n\nThis cannot be undone. Type the reason to continue.`,
-      )
-      ?.trim();
-    if (!note) return;
-    setError("");
+  // Sends one admin action. The list is reloaded even after a failure, because part of it may have happened.
+  async function send(row: Payout, action: string, body: object | undefined, success: string) {
     try {
-      await apiRequest(`/admin/payouts/${encodeURIComponent(row.reference)}/refund`, {
+      await apiRequest(`/admin/payouts/${encodeURIComponent(row.reference)}/${action}`, {
         method: "POST",
-        body: { from, note },
+        body,
       });
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Something went wrong.");
+      setDone(success);
+    } finally {
+      setVersion((v) => v + 1);
     }
-    setVersion((v) => v + 1);
   }
 
-  async function partRefund(row: Payout, from: "restaurant" | "platform", pending?: number) {
-    let amountInPence = pending;
-    if (amountInPence === undefined) {
-      const typed = window
-        .prompt(`How much should the customer get back for order ${row.reference}? Type pounds, for example 5.00`)
-        ?.trim();
-      if (!typed) return;
-      if (!/^\d+(\.\d{1,2})?$/.test(typed)) {
-        setError("Type the amount in pounds, for example 5.00");
-        return;
-      }
-      amountInPence = Math.round(Number(typed) * 100);
-    }
-    const who = from === "restaurant" ? row.restaurantName : "Salekfeg";
-    const note = window
-      .prompt(`Refund ${formatPence(amountInPence)}, paid by ${who}. This cannot be undone. Type the reason to continue.`)
-      ?.trim();
-    if (!note) return;
-    setError("");
-    try {
-      await apiRequest(`/admin/payouts/${encodeURIComponent(row.reference)}/part-refund`, {
-        method: "POST",
-        body: { amountInPence, from, note },
-      });
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Something went wrong.");
-    }
-    setVersion((v) => v + 1);
-  }
+  const approve = (row: Payout) =>
+    open({
+      title: `Pay ${row.restaurantName}`,
+      description: `Order ${row.reference}. The money goes to the restaurant’s Stripe balance and reaches their bank on their payout schedule.`,
+      confirmLabel: "Approve payout",
+      summary: () => [
+        ["Restaurant receives", formatPence(row.restaurantEarningsInPence)],
+        ["Salekfeg commission", formatPence(row.platformCommissionInPence)],
+      ],
+      onConfirm: () => send(row, "approve", undefined, `Payout approved for ${row.reference}.`),
+    });
 
-  async function clearProblem(row: Payout) {
-    const note = window.prompt("How was the problem settled? This is recorded.")?.trim();
-    if (!note) return;
-    setError("");
-    try {
-      await apiRequest(`/admin/payouts/${encodeURIComponent(row.reference)}/clear-problem`, {
-        method: "POST",
-        body: { note },
-      });
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Something went wrong.");
-    }
-    setVersion((v) => v + 1);
-  }
+  const refund = (row: Payout, from: Payer) =>
+    open({
+      title: "Refund the whole order",
+      description: `Order ${row.reference}. The customer gets back everything not already refunded. This cannot be undone.`,
+      confirmLabel: "Refund customer",
+      destructive: true,
+      fields: [{ name: "note", label: "Reason", kind: "text", placeholder: "What went wrong?" }],
+      summary: () =>
+        from === "restaurant"
+          ? [[`Taken back from ${row.restaurantName}`, formatPence(row.restaurantEarningsInPence)]]
+          : [[`Taken from ${row.restaurantName}`, formatPence(0)]],
+      onConfirm: ({ note }) =>
+        send(row, "refund", { from, note: note.trim() }, `Order ${row.reference} refunded.`),
+    });
+
+  // The same sum the server does: commission is given back on the refunded food.
+  const shares = (row: Payout, from: Payer, pence: number): [string, string][] => {
+    const commission = Math.floor((pence * Math.round(row.commissionPercent * 100) + 5000) / 10000);
+    const restaurant = from === "restaurant" ? pence - commission : 0;
+    return [
+      ["Customer gets back", formatPence(pence)],
+      [`${row.restaurantName} pays`, formatPence(restaurant)],
+      ["Salekfeg covers", formatPence(pence - restaurant)],
+    ];
+  };
+
+  // `pending` is set when finishing a refund that was interrupted, so its amount cannot change.
+  const partRefund = (row: Payout, from: Payer, pending?: number) =>
+    open({
+      title: pending === undefined ? "Part refund" : `Finish refund of ${formatPence(pending)}`,
+      description: `Order ${row.reference}, paid by ${from === "restaurant" ? row.restaurantName : "Salekfeg"}. This cannot be undone.`,
+      confirmLabel: pending === undefined ? "Send refund" : "Finish refund",
+      destructive: true,
+      fields: [
+        ...(pending === undefined
+          ? [{ name: "amount", label: "Amount", kind: "money" as const, placeholder: "5.00" }]
+          : []),
+        { name: "note", label: "Reason", kind: "text", placeholder: "For example, one dish was missing" },
+      ],
+      summary: (values) => {
+        const pence = pending ?? Math.round(Number(values.amount) * 100);
+        return pence > 0 ? shares(row, from, pence) : [];
+      },
+      onConfirm: ({ amount, note }) => {
+        const amountInPence = pending ?? Math.round(Number(amount) * 100);
+        return send(
+          row,
+          "part-refund",
+          { amountInPence, from, note: note.trim() },
+          `${formatPence(amountInPence)} refunded on ${row.reference}.`,
+        );
+      },
+    });
+
+  const clearProblem = (row: Payout) =>
+    open({
+      title: "Settle the problem",
+      description: `Order ${row.reference}. Once settled, the payout can go ahead.`,
+      confirmLabel: "Mark as settled",
+      fields: [{ name: "note", label: "How was it settled?", kind: "text" }],
+      onConfirm: ({ note }) =>
+        send(row, "clear-problem", { note: note.trim() }, `Problem settled on ${row.reference}.`),
+    });
 
   return (
     <div className="space-y-6">
@@ -157,6 +174,8 @@ export function AdminPayouts() {
         ))}
       </select>
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      {done ? <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm font-semibold">{done}</p> : null}
+      {dialog ? <ActionDialog key={dialog.id} spec={dialog.spec} onClose={() => setDialog(null)} /> : null}
       {rows === null ? (
         <p role="status">Loading…</p>
       ) : rows.length === 0 ? (

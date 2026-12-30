@@ -20,6 +20,8 @@ export type Order = {
   status: string;
   statusLabel: string;
   statusReason: string | null;
+  paymentStatus: string;
+  refundedInPartInPence: number;
   receivedConfirmedAt: string | null;
   problemReportedAt: string | null;
   totals: Totals;
