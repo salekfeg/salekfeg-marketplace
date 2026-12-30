@@ -8,6 +8,7 @@ export type DialogField = {
   label: string;
   kind: "money" | "text";
   placeholder?: string;
+  maxLength?: number; // text only; 300 unless the API allows more
 };
 
 export type DialogSpec = {
@@ -15,6 +16,8 @@ export type DialogSpec = {
   description: string;
   confirmLabel: string;
   destructive?: boolean;
+  // What the closing button says, when "Cancel" would be confusing.
+  dismissLabel?: string;
   fields?: DialogField[];
   // Lines showing who gets or gives what, worked out again as the person types.
   summary?: (values: Record<string, string>) => [label: string, amount: string][];
@@ -94,7 +97,7 @@ export function ActionDialog({ spec, onClose }: { spec: DialogSpec; onClose: () 
                 autoFocus={index === 0}
                 required
                 minLength={3}
-                maxLength={300}
+                maxLength={field.maxLength ?? 300}
                 rows={3}
                 placeholder={field.placeholder}
                 className={inputClass}
@@ -117,7 +120,7 @@ export function ActionDialog({ spec, onClose }: { spec: DialogSpec; onClose: () 
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" size="lg" disabled={busy} onClick={onClose}>
-            Cancel
+            {spec.dismissLabel ?? "Cancel"}
           </Button>
           <Button type="submit" size="lg" variant={spec.destructive ? "destructive" : "default"} disabled={busy}>
             {busy ? "Working…" : spec.confirmLabel}
@@ -126,4 +129,15 @@ export function ActionDialog({ spec, onClose }: { spec: DialogSpec; onClose: () 
       </form>
     </dialog>
   );
+}
+
+// For screens with one window at a time: call open(), and render `dialog` anywhere on the page.
+export function useActionDialog() {
+  const [current, setCurrent] = useState<{ spec: DialogSpec; id: number } | null>(null);
+  const open = (spec: DialogSpec) =>
+    setCurrent((previous) => ({ spec, id: (previous?.id ?? 0) + 1 }));
+  const dialog = current ? (
+    <ActionDialog key={current.id} spec={current.spec} onClose={() => setCurrent(null)} />
+  ) : null;
+  return { open, dialog };
 }

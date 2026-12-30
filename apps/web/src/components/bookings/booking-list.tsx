@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/api";
 import { BOOKING_STATUS, type Booking } from "@/lib/bookings-api";
@@ -17,6 +18,7 @@ export function BookingList({ as }: { as: "customer" | "chef" }) {
   const [bookings, setBookings] = useState<Booking[] | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
+  const { open, dialog } = useActionDialog();
 
   useEffect(() => {
     if (status !== "authenticated") return;
@@ -44,22 +46,53 @@ export function BookingList({ as }: { as: "customer" | "chef" }) {
     setVersion((v) => v + 1);
   }
 
-  function quote(reference: string) {
-    const answer = window.prompt("Final price for the whole booking, in pounds (for example 250):");
-    const pounds = Number(answer);
-    if (!answer || !(pounds >= 1 && pounds <= 5000)) return;
-    void act(reference, "quote", { priceInPence: Math.round(pounds * 100) });
+  async function send(reference: string, action: string, body?: Record<string, unknown>) {
+    try {
+      await apiRequest(`${base}/${encodeURIComponent(reference)}/${action}`, { method: "POST", body });
+    } finally {
+      setVersion((v) => v + 1);
+    }
   }
 
-  function decline(reference: string) {
-    const reason = window.prompt("Why are you declining? The customer will see this.")?.trim();
-    if (reason) void act(reference, "decline", { reason });
-  }
+  const quote = (reference: string) =>
+    open({
+      title: "Accept and set price",
+      description: `Booking ${reference}. Give the final price for the whole booking. The customer then approves it.`,
+      confirmLabel: "Send price",
+      fields: [{ name: "price", label: "Price", kind: "money", placeholder: "250" }],
+      onConfirm: async ({ price }) => {
+        const pounds = Number(price);
+        if (!(pounds >= 1 && pounds <= 5000)) throw new Error("Enter a price from £1 to £5,000.");
+        await send(reference, "quote", { priceInPence: Math.round(pounds * 100) });
+      },
+    });
+
+  const decline = (reference: string) =>
+    open({
+      title: "Decline this booking",
+      description: `Booking ${reference} will be turned down.`,
+      confirmLabel: "Decline booking",
+      dismissLabel: "Go back",
+      destructive: true,
+      fields: [{ name: "reason", label: "Reason (the customer sees this)", kind: "text" }],
+      onConfirm: ({ reason }) => send(reference, "decline", { reason: reason.trim() }),
+    });
+
+  const cancel = (reference: string) =>
+    open({
+      title: "Cancel this booking?",
+      description: `Booking ${reference} will be cancelled.`,
+      confirmLabel: "Cancel booking",
+      dismissLabel: "Keep booking",
+      destructive: true,
+      onConfirm: () => send(reference, "cancel"),
+    });
 
   if (status === "anonymous") return <Link href="/login" className="underline">Log in first</Link>;
 
   return (
     <>
+      {dialog}
       {error ? <p role="alert" className="mb-4 text-sm text-destructive">{error}</p> : null}
       {bookings === null ? (
         <p role="status">Loading…</p>
@@ -94,7 +127,7 @@ export function BookingList({ as }: { as: "customer" | "chef" }) {
                 ) : null}
                 {OPEN.includes(b.status) ? (
                   <Button
-                    onClick={() => window.confirm("Cancel this booking?") && act(b.reference, "cancel")}
+                    onClick={() => cancel(b.reference)}
                   >
                     Cancel booking
                   </Button>

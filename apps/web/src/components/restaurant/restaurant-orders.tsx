@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/api";
 import { formatPence } from "@/lib/format";
@@ -47,6 +48,7 @@ export function RestaurantOrders() {
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
+  const { open, dialog } = useActionDialog();
 
   // New orders must be noticed quickly, so the list reloads every 15 seconds.
   useEffect(() => {
@@ -69,17 +71,13 @@ export function RestaurantOrders() {
   }, [view, version]);
 
   async function move(reference: string, status: string) {
-    let reason: string | undefined;
-    if (status === "REJECTED") {
-      reason = window.prompt("Why are you rejecting this order? The customer will see this.")?.trim();
-      if (!reason) return;
-    }
+    if (status === "REJECTED") return reject(reference);
     setBusy(true);
     setActionError("");
     try {
       await apiRequest(`/me/restaurant/orders/${encodeURIComponent(reference)}/status`, {
         method: "POST",
-        body: { status, reason },
+        body: { status },
       });
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "Something went wrong.");
@@ -88,10 +86,32 @@ export function RestaurantOrders() {
     setVersion((v) => v + 1);
   }
 
+  function reject(reference: string) {
+    open({
+      title: "Reject this order",
+      description: `Order ${reference} will be turned down and the customer refunded.`,
+      confirmLabel: "Reject order",
+      dismissLabel: "Keep order",
+      destructive: true,
+      fields: [{ name: "reason", label: "Reason (the customer sees this)", kind: "text" }],
+      onConfirm: async ({ reason }) => {
+        try {
+          await apiRequest(`/me/restaurant/orders/${encodeURIComponent(reference)}/status`, {
+            method: "POST",
+            body: { status: "REJECTED", reason: reason.trim() },
+          });
+        } finally {
+          setVersion((v) => v + 1);
+        }
+      },
+    });
+  }
+
   const current = data?.view === view ? data : null;
 
   return (
     <div className="space-y-4">
+      {dialog}
       <div className="flex gap-2">
         <Button disabled={view === "active"} onClick={() => setView("active")}>Current orders</Button>
         <Button disabled={view === "past"} onClick={() => setView("past")}>Past orders</Button>

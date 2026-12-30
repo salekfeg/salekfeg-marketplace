@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { formatPence } from "@/lib/format";
 import {
@@ -19,6 +20,7 @@ export function MyOrders() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
+  const { open, dialog } = useActionDialog();
   const [returned, setReturned] = useState<string | null>(null);
   // The order the customer has just paid for, taken from the address Stripe sent them back to.
   const [paidReference, setPaidReference] = useState<string | null>(null);
@@ -49,16 +51,24 @@ export function MyOrders() {
     };
   }, [status, version]);
 
-  async function cancel(reference: string) {
-    if (!window.confirm("Cancel this order?")) return;
-    setError("");
+  // Sends one action from a window. The list reloads whether or not it worked.
+  async function send(action: () => Promise<unknown>) {
     try {
-      await cancelOrder(reference);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Something went wrong.");
+      await action();
+    } finally {
+      setVersion((v) => v + 1);
     }
-    setVersion((v) => v + 1);
   }
+
+  const cancel = (reference: string) =>
+    open({
+      title: "Cancel this order?",
+      description: `Order ${reference} will be cancelled and your payment refunded.`,
+      confirmLabel: "Cancel order",
+      dismissLabel: "Keep order",
+      destructive: true,
+      onConfirm: () => send(() => cancelOrder(reference)),
+    });
 
   async function continuePayment(reference: string) {
     setError("");
@@ -84,17 +94,14 @@ export function MyOrders() {
     setVersion((v) => v + 1);
   }
 
-  async function problem(reference: string) {
-    const note = window.prompt("What went wrong? Our team will look into it.")?.trim();
-    if (!note) return;
-    setError("");
-    try {
-      await reportProblem(reference, note);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Something went wrong.");
-    }
-    setVersion((v) => v + 1);
-  }
+  const problem = (reference: string) =>
+    open({
+      title: "Report a problem",
+      description: `Tell us what went wrong with order ${reference}. Our team will look into it.`,
+      confirmLabel: "Send report",
+      fields: [{ name: "note", label: "What happened?", kind: "text", maxLength: 500 }],
+      onConfirm: ({ note }) => send(() => reportProblem(reference, note.trim())),
+    });
 
   if (status === "anonymous") {
     return <Link href="/login" className="underline">Log in to see your orders</Link>;
@@ -106,6 +113,7 @@ export function MyOrders() {
 
   return (
     <>
+      {dialog}
       {returned === "success" && (!paidReference || orders?.some(confirming)) ? (
         <p role="status" className="mb-4 text-sm font-semibold">
           Thank you. We are confirming your payment. This page updates by itself.

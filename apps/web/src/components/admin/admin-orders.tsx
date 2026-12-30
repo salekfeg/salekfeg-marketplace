@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/api";
 import { formatPence } from "@/lib/format";
@@ -32,6 +33,7 @@ export function AdminOrders() {
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
+  const { open, dialog } = useActionDialog();
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -60,13 +62,29 @@ export function AdminOrders() {
     setVersion((v) => v + 1);
   }
 
-  function cancel(reference: string) {
-    const reason = window.prompt("Reason for cancelling. The customer sees this. The payment is refunded.")?.trim();
-    if (reason) void act(reference, "cancel", { reason });
-  }
+  const cancel = (reference: string) =>
+    open({
+      title: "Cancel and refund",
+      description: `Order ${reference} will be cancelled and the customer’s payment refunded. This cannot be undone.`,
+      confirmLabel: "Cancel and refund",
+      dismissLabel: "Keep order",
+      destructive: true,
+      fields: [{ name: "reason", label: "Reason (the customer sees this)", kind: "text" }],
+      onConfirm: async ({ reason }) => {
+        try {
+          await apiRequest(`/admin/orders/${encodeURIComponent(reference)}/cancel`, {
+            method: "POST",
+            body: { reason: reason.trim() },
+          });
+        } finally {
+          setVersion((v) => v + 1);
+        }
+      },
+    });
 
   return (
     <div className="space-y-4">
+      {dialog}
       <div className="flex flex-wrap gap-3">
         <select aria-label="Status" className="rounded-lg border border-border bg-background px-3 py-2"
           value={status} onChange={(e) => setStatus(e.target.value)}>
