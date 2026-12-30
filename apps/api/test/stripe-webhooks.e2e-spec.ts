@@ -560,10 +560,11 @@ describe('Stripe webhooks (e2e)', () => {
       await deliver({
         id: 'evt_1',
         type: 'transfer.reversed',
-        data: { object: { id: 'tr_1' } },
+        data: { object: { id: 'tr_1', reversed: true } },
       }).expect(200);
       expect(transfers[0].status).toBe('REVERSED');
-      expect(orders[0].payoutStatus).toBe('FAILED');
+      // Not FAILED, which staff could approve and pay a second time.
+      expect(orders[0].payoutStatus).toBe('CANCELLED');
       expect(audits.map((a) => a.action)).toContain('payout.transfer_reversed');
     });
 

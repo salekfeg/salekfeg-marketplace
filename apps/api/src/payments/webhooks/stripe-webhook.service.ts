@@ -186,7 +186,10 @@ export class StripeWebhookService {
         );
       }
       case 'transfer.reversed': {
-        return this.payouts.transferReversed(event.data.object.id);
+        return this.payouts.transferReversed(
+          event.data.object.id,
+          event.data.object.reversed,
+        );
       }
       case 'payout.failed': {
         return this.payouts.bankPayoutFailed(event.account);

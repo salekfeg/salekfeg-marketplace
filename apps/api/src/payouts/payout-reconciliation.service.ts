@@ -56,23 +56,32 @@ export class PayoutReconciliationService {
   }
 
   // Stripe took a transfer back. The payout is no longer done, and staff must look at it.
-  async transferReversed(transferId: string): Promise<boolean> {
+  // Stripe reports every reversal, including the ones staff start from our own refund screen.
+  // fully is false when only part of the money was taken back.
+  async transferReversed(transferId: string, fully: boolean): Promise<boolean> {
     const transfer = await this.prisma.transfer.findUnique({
       where: { stripeTransferId: transferId },
       select: { id: true, orderId: true },
     });
     if (!transfer) return false;
-    this.logger.error(
-      `TRANSFER ${transferId} was reversed. Check order ${transfer.orderId}.`,
+    if (!fully) {
+      this.logger.warn(
+        `Transfer ${transferId} was partly reversed. Check order ${transfer.orderId}.`,
+      );
+      return false;
+    }
+    this.logger.log(
+      `Transfer ${transferId} reversed for order ${transfer.orderId}.`,
     );
     await this.prisma.$transaction(async (tx) => {
       await tx.transfer.update({
         where: { id: transfer.id },
         data: { status: 'REVERSED' },
       });
+      // CANCELLED, never FAILED: a failed payout can be approved again, which would pay twice.
       await tx.order.updateMany({
         where: { id: transfer.orderId, payoutStatus: 'TRANSFERRED' },
-        data: { payoutStatus: 'FAILED' },
+        data: { payoutStatus: 'CANCELLED' },
       });
       await this.audit.record(
         {
