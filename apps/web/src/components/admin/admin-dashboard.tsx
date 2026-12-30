@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarCheck, ChefHat, ReceiptText, Store, Wallet } from "lucide-react";
 import { useState } from "react";
 import { AdminBookings } from "@/components/admin/admin-bookings";
 import { AdminChefs } from "@/components/admin/admin-chefs";
@@ -10,58 +11,34 @@ import { Button } from "@/components/ui/button";
 
 type Section = "restaurants" | "chefs" | "orders" | "payouts" | "bookings";
 
+const SECTIONS: { id: Section; label: string; Icon: typeof Store }[] = [
+  { id: "restaurants", label: "Restaurants", Icon: Store },
+  { id: "chefs", label: "Home Visit Chefs", Icon: ChefHat },
+  { id: "orders", label: "Orders", Icon: ReceiptText },
+  { id: "payouts", label: "Payouts", Icon: Wallet },
+  { id: "bookings", label: "Chef bookings", Icon: CalendarCheck },
+];
+
 // Switches between the restaurant and home chef review lists. Only one is shown at a time.
 export function AdminDashboard() {
   const [section, setSection] = useState<Section>("restaurants");
 
   return (
     <div className="space-y-8">
-      <nav aria-label="Section" className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant={section === "restaurants" ? "default" : "outline"}
-          aria-pressed={section === "restaurants"}
-          onClick={() => setSection("restaurants")}
-          className="h-11 rounded-full px-6"
-        >
-          Restaurants
-        </Button>
-        <Button
-          type="button"
-          variant={section === "chefs" ? "default" : "outline"}
-          aria-pressed={section === "chefs"}
-          onClick={() => setSection("chefs")}
-          className="h-11 rounded-full px-6"
-        >
-          Home Visit Chefs
-        </Button>
-        <Button
-          type="button"
-          variant={section === "orders" ? "default" : "outline"}
-          aria-pressed={section === "orders"}
-          onClick={() => setSection("orders")}
-          className="h-11 rounded-full px-6"
-        >
-          Orders
-        </Button>
-        <Button
-          type="button"
-          variant={section === "payouts" ? "default" : "outline"}
-          aria-pressed={section === "payouts"}
-          onClick={() => setSection("payouts")}
-          className="h-11 rounded-full px-6"
-        >
-          Payouts
-        </Button>
-        <Button
-          type="button"
-          variant={section === "bookings" ? "default" : "outline"}
-          aria-pressed={section === "bookings"}
-          onClick={() => setSection("bookings")}
-          className="h-11 rounded-full px-6"
-        >
-          Chef bookings
-        </Button>
+      <nav aria-label="Section" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {SECTIONS.map(({ id, label, Icon }) => (
+          <Button
+            key={id}
+            type="button"
+            variant={section === id ? "default" : "outline"}
+            aria-pressed={section === id}
+            onClick={() => setSection(id)}
+            className="h-auto flex-col gap-2 rounded-2xl px-3 py-4"
+          >
+            <Icon aria-hidden="true" className="size-6" />
+            {label}
+          </Button>
+        ))}
       </nav>
 
       {section === "restaurants" ? <AdminRestaurants /> : null}

@@ -50,8 +50,9 @@ export function MobileMenu() {
                 <Link
                   href={item.href}
                   onClick={close}
-                  className="block rounded-lg px-2 py-3 text-lg font-medium hover:bg-muted"
+                  className="flex items-center gap-3 rounded-lg px-2 py-3 text-lg font-medium hover:bg-muted"
                 >
+                  <item.icon aria-hidden="true" className="size-4 shrink-0" />
                   {item.label}
                 </Link>
               </li>

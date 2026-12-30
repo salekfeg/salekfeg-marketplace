@@ -54,17 +54,19 @@ export async function RestaurantView({ slug }: { slug: string }) {
         All restaurants
       </Link>
 
-      <div className="mt-6">
+      <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-start">
+      <div className="w-40 shrink-0 sm:w-56">
         <ListingImage
           kind="restaurant"
           src={restaurant.imageUrl}
           alt={`Cover photo for ${restaurant.name}`}
           width={1200}
-          sizes="(min-width: 896px) 896px, 100vw"
+          sizes="224px"
         />
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
+<div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-3xl font-semibold sm:text-4xl">
           {restaurant.name}
         </h1>
@@ -96,6 +98,9 @@ export async function RestaurantView({ slug }: { slug: string }) {
           {place}
         </p>
       ) : null}
+
+</div>
+      </div>
 
       <section aria-labelledby="menu-heading" className="mt-10">
         <h2 id="menu-heading" className="text-2xl font-semibold">

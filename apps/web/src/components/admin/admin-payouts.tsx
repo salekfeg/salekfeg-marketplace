@@ -200,18 +200,36 @@ export function AdminPayouts() {
       ) : (
         <ul className="space-y-3">
           {rows.map((row) => (
-            <li key={row.reference} className="rounded-2xl border border-border bg-card p-4">
-              <p className="font-semibold">
-                {row.reference} · {row.restaurantName} · pay {formatPence(row.restaurantEarningsInPence)}
-              </p>
-              <p className="text-sm">
-                Customer {row.customerName} · food {formatPence(row.foodSubtotalInPence)} · commission{" "}
-                {row.commissionPercent}% ({formatPence(row.platformCommissionInPence)}) · delivery fee{" "}
-                {formatPence(row.deliveryFeeInPence)}
-              </p>
-              <p className="text-sm">
-                Order {row.orderStatus} · payment {row.paymentStatus} · payout {row.payoutStatus} · Stripe account{" "}
-                {row.connectedAccount ?? "none"}
+            <li key={row.reference} className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+                <div>
+                  <p className="text-lg font-semibold">{row.restaurantName}</p>
+                  <p className="text-sm tracking-wide text-muted-foreground">
+                    {row.reference} · {row.customerName}
+                  </p>
+                </div>
+                <div className="sm:text-right">
+                  <p className="text-sm text-muted-foreground">Restaurant gets</p>
+                  <p className="text-2xl font-semibold tabular-nums">{formatPence(row.restaurantEarningsInPence)}</p>
+                </div>
+              </div>
+              <dl className="my-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                {[
+                  ["Food", formatPence(row.foodSubtotalInPence)],
+                  [`Commission (${row.commissionPercent}%)`, formatPence(row.platformCommissionInPence)],
+                  ["Delivery fee", formatPence(row.deliveryFeeInPence)],
+                  ["Order", row.orderStatus],
+                  ["Payment", row.paymentStatus],
+                  ["Payout", row.payoutStatus],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-xs uppercase tracking-wider text-muted-foreground">{label}</dt>
+                    <dd className="mt-1 text-sm font-medium">{value.replaceAll("_", " ")}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mb-2 break-all text-xs text-muted-foreground">
+                Stripe account: {row.connectedAccount ?? "none"}
               </p>
               {row.disputeStatus ? (
                 <p className={`text-sm font-semibold ${row.disputeStatus === "WON" ? "" : "text-destructive"}`}>
@@ -247,7 +265,7 @@ export function AdminPayouts() {
                   {row.blockers.map((b) => <li key={b.code}>{b.message}</li>)}
                 </ul>
               ) : null}
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-4">
                 {row.canApprove && ["awaiting_approval", "failed", "approved"].includes(tab) ? (
                   <Button onClick={() => approve(row)}>
                     {tab === "approved" ? "Check and finish payout" : "Approve payout"}

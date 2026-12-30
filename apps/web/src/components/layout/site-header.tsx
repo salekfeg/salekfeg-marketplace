@@ -31,8 +31,9 @@ export function SiteHeader() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="rounded-full px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
+                    className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
                   >
+                    <item.icon aria-hidden="true" className="size-4 shrink-0" />
                     {item.label}
                   </Link>
                 </li>

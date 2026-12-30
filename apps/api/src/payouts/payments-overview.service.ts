@@ -115,7 +115,7 @@ export class PaymentsOverviewService {
     }
 
     const orders = await this.prisma.order.groupBy({
-      by: ['currency', 'payoutStatus'],
+      by: ['currency', 'payoutStatus', 'disputeStatus'],
       where: { paymentStatus: 'PAID', placedAt: gte ?? { not: null } },
       _sum: {
         commissionInPence: true,
@@ -126,9 +126,14 @@ export class PaymentsOverviewService {
     });
     for (const row of orders) {
       const o = of(row.currency);
-      const commission = row._sum.commissionInPence ?? 0;
+      // A lost dispute takes the whole payment back, so Salekfeg keeps no commission or fee.
+      // The restaurant's earnings stay unless they were recovered (that payout is CANCELLED).
+      const lost = row.disputeStatus === 'LOST';
+      const commission = lost ? 0 : (row._sum.commissionInPence ?? 0);
       const earnings = row._sum.restaurantEarningsInPence ?? 0;
-      o.serviceFees.amountInPence += row._sum.serviceFeeInPence ?? 0;
+      o.serviceFees.amountInPence += lost
+        ? 0
+        : (row._sum.serviceFeeInPence ?? 0);
       if (row.payoutStatus === 'TRANSFERRED') {
         o.platformCommission.paidOutInPence += commission;
         o.restaurantEarnings.paidOutInPence += earnings;

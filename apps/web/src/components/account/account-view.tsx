@@ -1,7 +1,9 @@
 "use client";
 
+import { Mail, MonitorSmartphone, ShieldCheck, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { AccountLinks } from "@/components/account/account-links";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
@@ -109,38 +111,42 @@ export function AccountView() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
+      <div className="space-y-6">
       <section className="rounded-2xl border border-border bg-card p-6">
         <h2 className="text-xl font-semibold">Your details</h2>
-        <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-sm text-muted-foreground">Name</dt>
-            <dd className="font-medium">
-              {user.firstName} {user.lastName}
-            </dd>
+        <dl className="mt-5 space-y-5">
+          <div className="flex gap-3">
+            <User aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <dt className="text-sm text-muted-foreground">Name</dt>
+              <dd className="break-words font-medium">{user.firstName} {user.lastName}</dd>
+            </div>
           </div>
-          <div>
-            <dt className="text-sm text-muted-foreground">Email</dt>
-            <dd className="font-medium">{user.email}</dd>
+          <div className="flex gap-3">
+            <Mail aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <dt className="text-sm text-muted-foreground">Email</dt>
+              <dd className="break-words font-medium">{user.email}</dd>
+            </div>
           </div>
-          <div className="sm:col-span-2">
-            <dt className="text-sm text-muted-foreground">Account type</dt>
-            <dd className="mt-1 flex flex-wrap gap-2">
-              {user.roles.map((role) => (
-                <span
-                  key={role}
-                  className="rounded-full border border-border bg-muted px-3 py-1 text-sm font-medium"
-                >
-                  {roleLabels[role] ?? role}
-                </span>
-              ))}
-            </dd>
+          <div className="flex gap-3">
+            <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <dt className="text-sm text-muted-foreground">Account type</dt>
+              <dd className="break-words font-medium">{user.roles.map((role) => roleLabels[role] ?? role).join(", ")}</dd>
+            </div>
           </div>
         </dl>
       </section>
+      <AccountLinks />
+      </div>
 
       <section className="rounded-2xl border border-border bg-card p-6">
-        <h2 className="text-xl font-semibold">Where you are logged in</h2>
+        <h2 className="flex items-center gap-3 text-xl font-semibold">
+          <MonitorSmartphone aria-hidden="true" className="size-5 shrink-0" />
+          Where you are logged in
+        </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           If you do not recognise a device, end its session. To end the session on
           this device, use Log out in the menu.

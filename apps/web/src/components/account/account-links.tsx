@@ -1,6 +1,9 @@
 "use client";
 
+import { CalendarCheck, ChefHat, ReceiptText, ShieldCheck, Store, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/auth-provider";
 
 // Shortcuts on the Account page. Only shown to logged-in users.
@@ -11,18 +14,9 @@ export function AccountLinks() {
   // Administrators use a separate account, so they see the admin link and nothing else here.
   if (user.roles.includes("ADMIN")) {
     return (
-      <section className="rounded-2xl border border-border bg-card p-6">
-        <h2 className="text-xl font-semibold">Administration</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Review restaurant and home visit chef applications.
-        </p>
-        <Link
-          href="/admin"
-          className="mt-3 inline-block font-medium text-primary-dark underline underline-offset-4"
-        >
-          Go to administration
-        </Link>
-      </section>
+      <Shortcut Icon={ShieldCheck} title="Administration" text="Review applications, orders and payouts.">
+        <Go href="/admin" Icon={ShieldCheck}>Go to administration</Go>
+      </Shortcut>
     );
   }
 
@@ -31,51 +25,52 @@ export function AccountLinks() {
 
   return (
     <>
-      <section className="rounded-2xl border border-border bg-card p-6">
-        <h2 className="text-xl font-semibold">Your orders</h2>
-        <Link
-          href="/orders"
-          className="mt-3 inline-block font-medium text-primary-dark underline underline-offset-4"
-        >
-          See your orders
-        </Link>
-        <Link
-          href="/bookings"
-          className="ml-4 mt-3 inline-block font-medium text-primary-dark underline underline-offset-4"
-        >
-          See your bookings
-        </Link>
-      </section>
-
-      <section className="rounded-2xl border border-border bg-card p-6">
-        <h2 className="text-xl font-semibold">Your restaurant</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {isOwner
-            ? "Manage your restaurant."
-            : "List your restaurant on the marketplace, or check the status of your application."}
-        </p>
-        <Link
-          href="/dashboard/restaurant"
-          className="mt-3 inline-block font-medium text-primary-dark underline underline-offset-4"
-        >
+      <Shortcut Icon={ReceiptText} title="Orders and bookings">
+        <Go href="/orders" Icon={ReceiptText}>Your orders</Go>
+        <Go href="/bookings" Icon={CalendarCheck}>Your bookings</Go>
+      </Shortcut>
+      <Shortcut
+        Icon={Store}
+        title="Your restaurant"
+        text={isOwner ? "Manage your restaurant." : "List your restaurant, or check your application."}
+      >
+        <Go href="/dashboard/restaurant" Icon={Store}>
           {isOwner ? "Go to your restaurant" : "Restaurant application"}
-        </Link>
-      </section>
-
-      <section className="rounded-2xl border border-border bg-card p-6">
-        <h2 className="text-xl font-semibold">Your home visit chef profile</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {isChef
-            ? "Manage your home visit chef profile."
-            : "Offer your cooking as a home visit chef, or check the status of your application."}
-        </p>
-        <Link
-          href="/dashboard/chef"
-          className="mt-3 inline-block font-medium text-primary-dark underline underline-offset-4"
-        >
-          {isChef ? "Go to your profile" : "Home visit chef application"}
-        </Link>
-      </section>
+        </Go>
+      </Shortcut>
+      <Shortcut
+        Icon={ChefHat}
+        title="Your home visit chef profile"
+        text={isChef ? "Manage your chef profile." : "Offer your cooking, or check your application."}
+      >
+        <Go href="/dashboard/chef" Icon={ChefHat}>
+          {isChef ? "Go to your profile" : "Chef application"}
+        </Go>
+      </Shortcut>
     </>
+  );
+}
+
+function Shortcut({ Icon, title, text, children }: { Icon: LucideIcon; title: string; text?: string; children: ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-border bg-card p-6">
+      <h2 className="flex items-center gap-3 text-lg font-semibold">
+        <Icon aria-hidden="true" className="size-5 shrink-0" />
+        {title}
+      </h2>
+      {text ? <p className="mt-2 text-sm text-muted-foreground">{text}</p> : null}
+      <div className="mt-4 flex flex-wrap gap-3">{children}</div>
+    </section>
+  );
+}
+
+function Go({ href, Icon, children }: { href: string; Icon: LucideIcon; children: ReactNode }) {
+  return (
+    <Button asChild variant="outline" className="h-10 rounded-full px-5">
+      <Link href={href}>
+        <Icon aria-hidden="true" className="size-4" />
+        {children}
+      </Link>
+    </Button>
   );
 }

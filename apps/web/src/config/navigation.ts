@@ -1,8 +1,10 @@
+import { ChefHat, CircleHelp, Store } from "lucide-react";
+
 // All site navigation lives here, so the header, mobile menu and footer stay in sync.
 export const mainNav = [
-  { label: "Restaurants", href: "/restaurants" },
-  { label: "Home Visit Chefs", href: "/chefs" },
-  { label: "How it works", href: "/how-it-works" },
+  { label: "Restaurants", icon: Store, href: "/restaurants" },
+  { label: "Home Visit Chefs", icon: ChefHat, href: "/chefs" },
+  { label: "How it works", icon: CircleHelp, href: "/how-it-works" },
 ] as const;
 
 export const authNav = {
