@@ -1,5 +1,6 @@
 "use client";
 
+import { Clock, Eye, ReceiptText, Settings, UtensilsCrossed, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -377,49 +378,55 @@ export function RestaurantApplication() {
             </p>
           ) : null}
           {restaurant.status === "APPROVED" ? (
-            <p className="mt-3 text-sm">
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
               <Link
                 href={`/restaurants/${encodeURIComponent(restaurant.slug)}`}
-                className="font-medium text-primary-dark underline underline-offset-4"
-              >
+              
+className="flex items-center gap-3 rounded-xl border border-border bg-background p-4 text-sm font-semibold transition-colors hover:bg-muted">
+<Eye aria-hidden="true" className="size-5 shrink-0" />
                 View your public page
               </Link>
               <span className="text-muted-foreground"> · </span>
               <Link
                 href="/dashboard/restaurant/menu"
-                className="font-medium text-primary-dark underline underline-offset-4"
-              >
+              
+className="flex items-center gap-3 rounded-xl border border-border bg-background p-4 text-sm font-semibold transition-colors hover:bg-muted">
+<UtensilsCrossed aria-hidden="true" className="size-5 shrink-0" />
                 Manage your menu
               </Link>
               <span className="text-muted-foreground"> · </span>
               <Link
                 href="/dashboard/restaurant/hours"
-                className="font-medium text-primary-dark underline underline-offset-4"
-              >
+              
+className="flex items-center gap-3 rounded-xl border border-border bg-background p-4 text-sm font-semibold transition-colors hover:bg-muted">
+<Clock aria-hidden="true" className="size-5 shrink-0" />
                 Set opening hours
               </Link>
               <span className="text-muted-foreground"> · </span>
               <Link
                 href="/dashboard/restaurant/settings"
-                className="font-medium text-primary-dark underline underline-offset-4"
-              >
+              
+className="flex items-center gap-3 rounded-xl border border-border bg-background p-4 text-sm font-semibold transition-colors hover:bg-muted">
+<Settings aria-hidden="true" className="size-5 shrink-0" />
                 Delivery settings
               </Link>
               <span className="text-muted-foreground"> · </span>
               <Link
                 href="/dashboard/restaurant/payments"
-                className="font-medium text-primary-dark underline underline-offset-4"
-              >
+              
+className="flex items-center gap-3 rounded-xl border border-border bg-background p-4 text-sm font-semibold transition-colors hover:bg-muted">
+<Wallet aria-hidden="true" className="size-5 shrink-0" />
                 Payments
               </Link>
               <span className="text-muted-foreground"> · </span>
               <Link
                 href="/dashboard/restaurant/orders"
-                className="font-medium text-primary-dark underline underline-offset-4"
-              >
+              
+className="flex items-center gap-3 rounded-xl border border-border bg-background p-4 text-sm font-semibold transition-colors hover:bg-muted">
+<ReceiptText aria-hidden="true" className="size-5 shrink-0" />
                 Orders
               </Link>
-            </p>
+            </div>
           ) : null}
         </section>
       ) : (

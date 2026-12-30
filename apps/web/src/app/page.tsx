@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChefHat, UtensilsCrossed } from "lucide-react";
+import { Reveal } from "@/components/ui/reveal";
 import { Button } from "@/components/ui/button";
 import { homeContent } from "@/config/home";
 
@@ -33,7 +34,7 @@ export default function HomePage() {
   const { hero, services, restaurantSteps, chefSteps, cuisines } = homeContent;
 
   return (
-    <>
+    <div className="overflow-x-clip">
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div
@@ -44,9 +45,11 @@ export default function HomePage() {
           <p className="text-sm font-semibold uppercase tracking-widest text-primary-dark">
             {hero.eyebrow}
           </p>
-          <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight sm:text-6xl">
+          <Reveal from="left">
+<h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight sm:text-6xl">
             {hero.title}
           </h1>
+</Reveal>
           <p className="mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl">
             {hero.text}
           </p>
@@ -67,9 +70,12 @@ export default function HomePage() {
 
       {/* The two services */}
       <section className="mx-auto w-full max-w-6xl px-6 pb-16">
-        <h2 className="sr-only">Our two services</h2>
+        <Reveal from="left">
+<h2 className="sr-only">Our two services</h2>
+</Reveal>
         <div className="grid gap-6 md:grid-cols-2">
-          <article className="flex flex-col rounded-3xl border border-border bg-card p-8">
+          <Reveal from="left" className="*:h-full">
+<article className="flex flex-col rounded-3xl border border-border bg-card p-8">
             <UtensilsCrossed
               aria-hidden="true"
               className="size-10 text-primary-dark"
@@ -86,8 +92,10 @@ export default function HomePage() {
               </Link>
             </Button>
           </article>
+</Reveal>
 
-          <article className="flex flex-col rounded-3xl border border-border bg-card p-8">
+          <Reveal from="right" className="*:h-full">
+<article className="flex flex-col rounded-3xl border border-border bg-card p-8">
             <ChefHat aria-hidden="true" className="size-10 text-primary-dark" />
             <h3 className="mt-5 text-2xl font-semibold">
               {services.chefs.title}
@@ -99,23 +107,31 @@ export default function HomePage() {
               <Link href={services.chefs.href}>{services.chefs.cta}</Link>
             </Button>
           </article>
+</Reveal>
         </div>
       </section>
 
       {/* How it works */}
       <section className="border-y border-border bg-card">
+<Reveal>
         <div className="mx-auto w-full max-w-6xl px-6 py-16">
-          <h2 className="text-3xl font-semibold">How it works</h2>
+          <Reveal from="left">
+<h2 className="text-3xl font-semibold">How it works</h2>
+</Reveal>
           <div className="mt-10 grid gap-12 md:grid-cols-2">
             <Steps heading="Ordering from a restaurant" steps={restaurantSteps} />
             <Steps heading="Booking a home chef" steps={chefSteps} />
           </div>
         </div>
-      </section>
+      </Reveal>
+</section>
 
       {/* Cuisines */}
       <section className="mx-auto w-full max-w-6xl px-6 py-16">
-        <h2 className="text-3xl font-semibold">{cuisines.title}</h2>
+<Reveal>
+        <Reveal from="left">
+<h2 className="text-3xl font-semibold">{cuisines.title}</h2>
+</Reveal>
         <p className="mt-3 max-w-2xl text-muted-foreground">{cuisines.text}</p>
         <ul className="mt-6 flex flex-wrap gap-3">
           {cuisines.list.map((cuisine) => (
@@ -127,7 +143,8 @@ export default function HomePage() {
             </li>
           ))}
         </ul>
-      </section>
-    </>
+      </Reveal>
+</section>
+    </div>
   );
 }

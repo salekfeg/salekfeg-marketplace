@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarCheck, Eye } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -436,25 +437,27 @@ export function ChefApplication() {
             </p>
           ) : null}
           {chef.status === "APPROVED" ? (
-            <p className="mt-3 text-sm">
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
               <Link
                 href={`/chefs/${encodeURIComponent(chef.slug)}`}
-                className="font-medium text-primary-dark underline underline-offset-4"
-              >
+              
+className="flex items-center gap-3 rounded-xl border border-border bg-background p-4 text-sm font-semibold transition-colors hover:bg-muted">
+<Eye aria-hidden="true" className="size-5 shrink-0" />
                 View your public profile
               </Link>
               <span className="text-muted-foreground"> · </span>
               <Link
                 href="/dashboard/chef/bookings"
-                className="font-medium text-primary-dark underline underline-offset-4"
-              >
+              
+className="flex items-center gap-3 rounded-xl border border-border bg-background p-4 text-sm font-semibold transition-colors hover:bg-muted">
+<CalendarCheck aria-hidden="true" className="size-5 shrink-0" />
                 Booking requests
               </Link>
               <span className="text-muted-foreground">
                 {" "}
                     Your photo, packages and days off are below.
               </span>
-            </p>
+            </div>
           ) : null}
         </section>
       ) : (

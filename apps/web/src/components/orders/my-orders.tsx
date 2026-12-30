@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { Store } from "lucide-react";
 import { useActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { formatPence } from "@/lib/format";
@@ -132,12 +133,22 @@ export function MyOrders() {
       ) : (
         <ul className="space-y-3">
           {orders.map((order) => (
-            <li key={order.reference} className="rounded-2xl border border-border bg-card p-4">
-              <p className="font-semibold">{order.restaurantName}</p>
-              <p className="text-sm">
-                {order.reference} · {formatPence(order.totals.totalInPence)} ·{" "}
-                {confirming(order) ? "Confirming your payment" : order.statusLabel}
-              </p>
+            <li key={order.reference} className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+              <div className="mb-3 flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+                <div>
+                  <p className="flex items-center gap-2 text-lg font-semibold">
+                    <Store aria-hidden="true" className="size-5 shrink-0" />
+                    {order.restaurantName}
+                  </p>
+                  <p className="mt-1 text-sm tracking-wide text-muted-foreground">{order.reference}</p>
+                </div>
+                <div className="sm:text-right">
+                  <p className="text-2xl font-semibold tabular-nums">{formatPence(order.totals.totalInPence)}</p>
+                  <p className="mt-1 inline-block rounded-full border border-border bg-muted px-3 py-1 text-sm font-medium">
+                    {confirming(order) ? "Confirming your payment" : order.statusLabel}
+                  </p>
+                </div>
+              </div>
               {order.paymentStatus === "REFUNDED" && order.status === "COMPLETED" ? (
                 <p className="mt-1 text-sm font-semibold">This order was refunded in full.</p>
               ) : order.refundedInPartInPence > 0 ? (
@@ -153,18 +164,18 @@ export function MyOrders() {
                 <p className="mt-1 text-sm">You reported a problem. Our team will be in touch.</p>
               ) : null}
               {order.status === "COMPLETED" && !order.receivedConfirmedAt && !order.problemReportedAt ? (
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-4">
                   <Button onClick={() => received(order.reference)}>I received my order</Button>
                   <Button onClick={() => problem(order.reference)}>Report a problem</Button>
                 </div>
               ) : null}
               {order.status === "PENDING_PAYMENT" && !confirming(order) ? (
-                <Button className="mt-2" onClick={() => continuePayment(order.reference)}>
+                <Button className="mt-4" onClick={() => continuePayment(order.reference)}>
                   Continue to payment
                 </Button>
               ) : null}
               {order.status === "PLACED" ? (
-                <Button className="mt-2" onClick={() => cancel(order.reference)}>Cancel order</Button>
+                <Button className="mt-4" onClick={() => cancel(order.reference)}>Cancel order</Button>
               ) : null}
             </li>
           ))}
