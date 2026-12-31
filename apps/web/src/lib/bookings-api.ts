@@ -1,6 +1,6 @@
 export type Booking = {
   reference: string;
-  status: "REQUESTED" | "QUOTED" | "AWAITING_PAYMENT" | "DECLINED" | "CANCELLED" | "EXPIRED";
+  status: "REQUESTED" | "QUOTED" | "AWAITING_PAYMENT" | "CONFIRMED" | "COMPLETED" | "DECLINED" | "CANCELLED" | "EXPIRED";
   packageName: string;
   chefName: string;
   date: string;
@@ -13,6 +13,8 @@ export type Booking = {
   note: string | null;
   priceInPence: number | null;
   hasIngredients: boolean;
+  customerConfirmedAt: string | null;
+  problemReportedAt: string | null;
   ingredientsInPence: number;
   declineReason: string | null;
 };
@@ -20,7 +22,9 @@ export type Booking = {
 export const BOOKING_STATUS: Record<Booking["status"], string> = {
   REQUESTED: "Waiting for the chef",
   QUOTED: "Price ready for your approval",
-  AWAITING_PAYMENT: "Approved, payment coming soon",
+  CONFIRMED: "Paid and confirmed",
+  COMPLETED: "Visit done",
+  AWAITING_PAYMENT: "Approved, waiting for payment",
   DECLINED: "Declined by the chef",
   CANCELLED: "Cancelled",
   EXPIRED: "Expired",

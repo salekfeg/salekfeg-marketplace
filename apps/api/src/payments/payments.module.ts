@@ -1,4 +1,8 @@
 import {
+  BookingPaymentsController,
+  BookingPaymentsService,
+} from './booking-payments.js';
+import {
   ChefPaymentsController,
   ChefPaymentsService,
 } from './chef-payments.js';
@@ -21,11 +25,17 @@ import { StripePayoutGateway } from './stripe/stripe-payout.gateway.js';
 // Also provides the connected-accounts gateway (Stripe). It is null until a Stripe key is set.
 @Module({
   imports: [PrismaModule, AuthModule, AuditModule, MyRestaurantModule],
-  controllers: [RestaurantPaymentsController, ChefPaymentsController],
+  controllers: [
+    RestaurantPaymentsController,
+    ChefPaymentsController,
+    BookingPaymentsController,
+  ],
   providers: [
     RestaurantPaymentsService,
     ChefPaymentsService,
+    BookingPaymentsService,
     ChefPaymentsService,
+    BookingPaymentsService,
     {
       provide: PAYMENT_PROVIDER,
       useFactory: () => {
@@ -67,6 +77,7 @@ import { StripePayoutGateway } from './stripe/stripe-payout.gateway.js';
     PAYOUT_GATEWAY,
     RestaurantPaymentsService,
     ChefPaymentsService,
+    BookingPaymentsService,
   ],
 })
 export class PaymentsModule {}

@@ -63,7 +63,9 @@ const prismaMock = {
   },
   chefProfile: {
     findUnique: async ({ where }: { where: Row }) =>
-      where.userId === 'chef' ? { id: 'p1', status: 'APPROVED' } : null,
+      where.userId === 'chef'
+        ? { id: 'p1', status: 'APPROVED', stripeAccountStatus: 'ACTIVE' }
+        : null,
   },
   chefBooking: {
     create: async ({ data }: { data: Row }) => {
@@ -138,7 +140,7 @@ describe('Chef bookings (e2e)', () => {
     expect(bookings).toHaveLength(0);
   });
 
-  it('hides the address from the chef until the customer approves the price', async () => {
+  it('hides the address from the chef until the customer has paid', async () => {
     const ref = (await ask().expect(201)).body.reference;
     let seen = (await send('get', '/me/chef/bookings', 'chef').expect(200))
       .body[0];
@@ -153,6 +155,10 @@ describe('Chef bookings (e2e)', () => {
     }).expect(200);
     const res = await act(`/bookings/${ref}/approve`, 'customer').expect(200);
     expect(res.body.status).toBe('AWAITING_PAYMENT');
+    // Approved is not enough: the address stays hidden until the money is in.
+    seen = (await send('get', '/me/chef/bookings', 'chef').expect(200)).body[0];
+    expect(seen).toMatchObject({ addressLine: null, customerPhone: null });
+    bookings[0].status = 'CONFIRMED';
     seen = (await send('get', '/me/chef/bookings', 'chef').expect(200)).body[0];
     expect(seen).toMatchObject({
       postcode: 'M1 1AE',

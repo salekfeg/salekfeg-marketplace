@@ -44,6 +44,8 @@ export type RefundResult =
 export interface CheckoutRequest {
   orderId: string;
   orderReference: string;
+  // True when orderId is a chef booking, so the webhook does not treat it as a restaurant order.
+  booking?: boolean;
   // Whole pence. The customer is charged on SALEKFEG's own account for exactly this amount.
   amountInPence: number;
   currency: string;
@@ -61,7 +63,10 @@ export type CheckoutResult =
 // What became of a checkout that was made earlier.
 export type CheckoutLookup =
   | { state: 'open'; url: string }
-  | { state: 'paid' }
+  | {
+      state: 'paid';
+      payment?: { intentId: string; amountInPence: number; currency: string };
+    }
   | { state: 'expired' }
   | { state: 'unavailable'; message: string };
 

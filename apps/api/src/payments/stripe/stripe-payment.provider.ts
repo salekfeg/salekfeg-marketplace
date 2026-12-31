@@ -43,19 +43,19 @@ export class StripePaymentProvider implements PaymentProvider {
                 currency: request.currency.toLowerCase(),
                 unit_amount: request.amountInPence,
                 product_data: {
-                  name: `Salekfeg order ${request.orderReference}`,
+                  name: `Salekfeg ${request.booking ? 'chef booking' : 'order'} ${request.orderReference}`,
                 },
               },
             },
           ],
           // The webhook finds the order again from this, never from anything the browser sends.
           metadata: {
-            orderId: request.orderId,
+            [request.booking ? 'bookingId' : 'orderId']: request.orderId,
             orderReference: request.orderReference,
           },
           payment_intent_data: {
             metadata: {
-              orderId: request.orderId,
+              [request.booking ? 'bookingId' : 'orderId']: request.orderId,
               orderReference: request.orderReference,
             },
           },
@@ -82,7 +82,20 @@ export class StripePaymentProvider implements PaymentProvider {
   async findCheckout(sessionId: string): Promise<CheckoutLookup> {
     try {
       const session = await this.stripe.checkout.sessions.retrieve(sessionId);
-      if (session.status === 'complete') return { state: 'paid' };
+      if (session.status === 'complete') {
+        const intent = session.payment_intent;
+        if (session.payment_status !== 'paid' || typeof intent !== 'string') {
+          return { state: 'paid' };
+        }
+        return {
+          state: 'paid',
+          payment: {
+            intentId: intent,
+            amountInPence: session.amount_total ?? 0,
+            currency: session.currency ?? '',
+          },
+        };
+      }
       if (session.status === 'open' && session.url) {
         return { state: 'open', url: session.url };
       }

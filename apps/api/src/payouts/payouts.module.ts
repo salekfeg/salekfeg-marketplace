@@ -1,3 +1,8 @@
+import {
+  BookingPayoutsController,
+  BookingPayoutsService,
+  BookingVisitsController,
+} from './booking-payouts.js';
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
@@ -11,8 +16,13 @@ import { PayoutsService } from './payouts.service.js';
 
 @Module({
   imports: [PrismaModule, AuthModule, AuditModule, PaymentsModule],
-  controllers: [PayoutsController],
+  controllers: [
+    BookingVisitsController,
+    BookingPayoutsController,
+    PayoutsController,
+  ],
   providers: [
+    BookingPayoutsService,
     PayoutsService,
     PayoutRefundsService,
     PayoutReconciliationService,

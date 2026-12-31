@@ -45,6 +45,10 @@ const select = {
   customerPhone: true,
   note: true,
   priceInPence: true,
+  completedAt: true,
+  customerConfirmedAt: true,
+  problemReportedAt: true,
+  payoutStatus: true,
   hasIngredients: true,
   ingredientsInPence: true,
   declineReason: true,
@@ -54,7 +58,7 @@ const select = {
 
 type Row = Prisma.ChefBookingGetPayload<{ select: typeof select }>;
 
-// The chef sees only the area and first name until the customer has approved the price.
+// The chef sees only the area and first name until the customer has paid.
 function view(row: Row, reader: 'customer' | 'chef') {
   const {
     id: _id,
@@ -67,7 +71,9 @@ function view(row: Row, reader: 'customer' | 'chef') {
     ...rest
   } = row;
   const full =
-    reader === 'customer' || row.status === BookingStatus.AWAITING_PAYMENT;
+    reader === 'customer' ||
+    row.status === BookingStatus.CONFIRMED ||
+    row.status === BookingStatus.COMPLETED;
   return {
     ...rest,
     date: fromDateColumn(date),
@@ -246,6 +252,9 @@ export class BookingsService {
     if (chef.status !== ListingStatus.APPROVED) {
       throw new ConflictException('Your chef profile is not approved.');
     }
+    if (chef.stripeAccountStatus !== 'ACTIVE') {
+      throw new ConflictException('Set up payouts before quoting a price.');
+    }
     const booking = await this.prisma.chefBooking.findFirst({
       where: { reference, chefProfileId: chef.id },
       select: { hasIngredients: true },
@@ -311,7 +320,7 @@ export class BookingsService {
   private async chefOf(userId: string) {
     const chef = await this.prisma.chefProfile.findUnique({
       where: { userId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, stripeAccountStatus: true },
     });
     if (!chef)
       throw new NotFoundException('You do not have a chef profile yet.');

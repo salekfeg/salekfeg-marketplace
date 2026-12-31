@@ -444,6 +444,8 @@ enum BookingStatus {
   REQUESTED
   QUOTED // the chef gave a final price and the customer has not answered
   AWAITING_PAYMENT // the customer approved. NOT confirmed until payment is verified.
+  CONFIRMED // paid, verified by Stripe's webhook
+  COMPLETED // the chef says the visit is done
   DECLINED
   CANCELLED
   EXPIRED
@@ -466,6 +468,17 @@ model ChefBooking {
   note          String?
   priceInPence  Int? // the whole price, ingredients included
   // Does the customer already have the foodstuff? If not, the chef buys it and charges extra.
+  stripeCheckoutSessionId String?   @unique
+  stripePaymentIntentId   String?   @unique
+  paidAt                  DateTime?
+  completedAt             DateTime?
+  customerConfirmedAt     DateTime?
+  problemReportedAt       DateTime?
+  problemNote             String?
+  payoutStatus            PayoutStatus @default(NOT_ELIGIBLE)
+  payoutAttempts          Int          @default(0)
+  chefEarningsInPence     Int?
+  stripeTransferId        String?      @unique
   hasIngredients     Boolean @default(true)
   ingredientsInPence Int     @default(0)
   status        BookingStatus @default(REQUESTED)

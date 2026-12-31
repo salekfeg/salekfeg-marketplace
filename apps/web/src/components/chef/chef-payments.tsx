@@ -28,6 +28,19 @@ export function ChefPayments() {
     apiRequest<Setup>(`/me/chef/payments${returned ? "/refresh" : ""}`, returned ? { method: "POST" } : undefined)
       .then(setSetup)
       .catch((caught) => setError(message(caught)));
+    if (!returned) return;
+    // Stripe can take a little while to approve, so ask again for about half a minute.
+    let tries = 0;
+    const timer = setInterval(() => {
+      apiRequest<Setup>("/me/chef/payments/refresh", { method: "POST" })
+        .then((next) => {
+          setSetup(next);
+          if (next.canReceivePayouts) clearInterval(timer);
+        })
+        .catch(() => {});
+      if (++tries >= 10) clearInterval(timer);
+    }, 3000);
+    return () => clearInterval(timer);
   }, []);
 
   async function start() {

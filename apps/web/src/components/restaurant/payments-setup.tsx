@@ -47,6 +47,17 @@ export function PaymentsSetup() {
       );
       if (next) setData(next);
     })();
+    if (!returning) return;
+    // Stripe can take a little while to approve, so ask again for about half a minute.
+    let tries = 0;
+    const timer = setInterval(() => {
+      void call<Payments>("/me/restaurant/payments/refresh", "POST").then((next) => {
+        if (next) setData(next);
+        if (next?.canReceivePayouts) clearInterval(timer);
+      });
+      if (++tries >= 10) clearInterval(timer);
+    }, 3000);
+    return () => clearInterval(timer);
   }, [call]);
 
   async function agree() {

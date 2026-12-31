@@ -1,3 +1,4 @@
+import { BookingPaymentsService } from '../booking-payments.js';
 import { ChefPaymentsService } from '../chef-payments.js';
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import Stripe from 'stripe';
@@ -30,6 +31,7 @@ export class StripeWebhookService {
     private readonly orderPayments: OrderPaymentsService,
     private readonly restaurantPayments: RestaurantPaymentsService,
     private readonly chefPayments: ChefPaymentsService,
+    private readonly bookingPayments: BookingPaymentsService,
     private readonly payouts: PayoutReconciliationService,
   ) {}
 
@@ -113,6 +115,14 @@ export class StripeWebhookService {
     switch (event.type) {
       case 'payment_intent.succeeded': {
         const intent = event.data.object;
+        if (intent.metadata?.bookingId) {
+          return this.bookingPayments.confirm(
+            intent.metadata.bookingId,
+            intent.id,
+            intent.amount_received,
+            intent.currency,
+          );
+        }
         const orderId = intent.metadata?.orderId;
         if (!orderId) return false; // not one of our checkouts
         const outcome = await this.orderPayments.confirmPaid({

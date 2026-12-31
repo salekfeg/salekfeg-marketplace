@@ -19,17 +19,41 @@ export function BookingList({ as }: { as: "customer" | "chef" }) {
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
   const { open, dialog } = useActionDialog();
+  const [paidReference, setPaidReference] = useState<string | null>(null);
+
+  async function pay(reference: string) {
+    setError("");
+    try {
+      const { url } = await apiRequest<{ url: string }>(`/bookings/${encodeURIComponent(reference)}/pay`, {
+        method: "POST",
+      });
+      window.location.assign(url);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Something went wrong.");
+    }
+  }
 
   useEffect(() => {
     if (status !== "authenticated") return;
     let stopped = false;
+    const query = new URLSearchParams(window.location.search);
+    const paid = query.get("payment") === "success" ? query.get("booking") : null;
+    // Just back from paying: ask the server to check with Stripe before reading the list.
+    const check = () =>
+      paid
+        ? apiRequest(`/bookings/${encodeURIComponent(paid)}/check-payment`, { method: "POST" }).catch(() => {})
+        : Promise.resolve();
     const load = () =>
-      apiRequest<Booking[]>(base).then(
-        (next) => !stopped && setBookings(next),
+      check().then(() => apiRequest<Booking[]>(base)).then(
+        (next) => {
+          if (stopped) return;
+          setBookings(next);
+          setPaidReference(new URLSearchParams(window.location.search).get("booking"));
+        },
         (e: Error) => !stopped && setError(e.message),
       );
     void load();
-    const timer = setInterval(load, 30_000);
+    const timer = setInterval(load, window.location.search.includes("payment=success") ? 4_000 : 30_000);
     return () => {
       stopped = true;
       clearInterval(timer);
@@ -53,6 +77,15 @@ export function BookingList({ as }: { as: "customer" | "chef" }) {
       setVersion((v) => v + 1);
     }
   }
+
+  const report = (reference: string) =>
+    open({
+      title: "Report a problem",
+      description: `Tell us what went wrong with booking ${reference}. The chef is not paid while we look into it.`,
+      confirmLabel: "Send report",
+      fields: [{ name: "note", label: "What happened?", kind: "text", maxLength: 500 }],
+      onConfirm: ({ note }) => send(reference, "problem", { note: note.trim() }),
+    });
 
   const quote = (reference: string, hasIngredients: boolean) =>
     open({
@@ -147,6 +180,23 @@ export function BookingList({ as }: { as: "customer" | "chef" }) {
                 ) : null}
                 {as === "customer" && b.status === "QUOTED" ? (
                   <Button onClick={() => act(b.reference, "approve")}>Approve price</Button>
+                ) : null}
+                {as === "chef" && b.status === "CONFIRMED" ? (
+                  <Button onClick={() => act(b.reference, "complete")}>Mark visit as done</Button>
+                ) : null}
+                {as !== "chef" && b.status === "COMPLETED" && !b.customerConfirmedAt && !b.problemReportedAt ? (
+                  <Button onClick={() => act(b.reference, "confirm-visit")}>Yes, the visit happened</Button>
+                ) : null}
+                {as !== "chef" && (b.status === "CONFIRMED" || b.status === "COMPLETED") && !b.problemReportedAt ? (
+                  <Button variant="outline" onClick={() => report(b.reference)}>Report a problem</Button>
+                ) : null}
+                {b.problemReportedAt ? <p className="text-sm font-medium">A problem is being looked into.</p> : null}
+                {as !== "chef" && b.status === "AWAITING_PAYMENT" ? (
+                  b.reference === paidReference ? (
+                    <p className="text-sm font-medium">Confirming your payment…</p>
+                  ) : (
+                    <Button onClick={() => pay(b.reference)}>Pay {formatPence(b.priceInPence ?? 0)}</Button>
+                  )
                 ) : null}
                 {OPEN.includes(b.status) ? (
                   <Button

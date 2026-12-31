@@ -2,6 +2,7 @@
 
 import { CalendarCheck, ChefHat, ReceiptText, Store, Wallet } from "lucide-react";
 import { useState } from "react";
+import { AdminBookingPayouts } from "@/components/admin/admin-booking-payouts";
 import { AdminBookings } from "@/components/admin/admin-bookings";
 import { AdminChefs } from "@/components/admin/admin-chefs";
 import { AdminPayouts } from "@/components/admin/admin-payouts";
@@ -45,7 +46,10 @@ export function AdminDashboard() {
       {section === "chefs" ? <AdminChefs /> : null}
       {section === "orders" ? <AdminOrders /> : null}
       {section === "payouts" ? <AdminPayouts /> : null}
-      {section === "bookings" ? <AdminBookings /> : null}
+      {section === "bookings" ? <div className="space-y-8">
+          <AdminBookingPayouts />
+          <AdminBookings />
+        </div> : null}
     </div>
   );
 }
