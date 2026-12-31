@@ -6,10 +6,12 @@ import { CloudinaryClient } from './cloudinary.client.js';
 import { CoverImageController } from './cover-image.controller.js';
 import { CoverImageService } from './cover-image.service.js';
 
+import { DishImageController, DishImageService } from './dish-image.js';
+
 @Module({
   imports: [PrismaModule, AuthModule, AuditModule],
-  controllers: [CoverImageController],
-  providers: [CoverImageService, CloudinaryClient],
+  controllers: [CoverImageController, DishImageController],
+  providers: [CoverImageService, DishImageService, CloudinaryClient],
   exports: [CloudinaryClient],
 })
 export class ImagesModule {}

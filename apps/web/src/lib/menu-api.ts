@@ -10,6 +10,7 @@ export type MenuItem = {
   name: string;
   description: string | null;
   priceInPence: number;
+  imageUrl: string | null;
   availability: Availability;
   allergens: string[];
   allergensConfirmedAt: string | null;

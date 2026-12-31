@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { DemoBadge } from "@/components/listings/demo-badge";
+import { DishThumb } from "@/components/menu/dish-photo";
 import { ListingImage } from "@/components/listings/listing-image";
 import { DishAllergenInfo } from "@/components/restaurant/dish-allergen-info";
 import { OrderPanel } from "@/components/orders/order-panel";
@@ -130,7 +131,8 @@ export async function RestaurantView({ slug }: { slug: string }) {
                       key={item.id}
                       className="flex items-start justify-between gap-4 p-4"
                     >
-                      <div>
+                      <DishThumb imageUrl={item.imageUrl} name={item.name} />
+                      <div className="min-w-0 flex-1">
                         <p className="font-semibold">{item.name}</p>
                         {item.description ? (
                           <p className="mt-1 text-sm text-muted-foreground">

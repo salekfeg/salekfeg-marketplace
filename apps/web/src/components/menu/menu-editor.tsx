@@ -1,5 +1,6 @@
 "use client";
 
+import { DishPhotoEditor } from "@/components/menu/dish-photo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -583,7 +584,8 @@ export function MenuEditor() {
                         />
                       ) : (
                         <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div>
+                          <DishPhotoEditor itemId={item.id} name={item.name} initial={item.imageUrl} />
+                          <div className="min-w-0 flex-1">
                             <p className="font-semibold">{item.name}</p>
                             <DishAllergens
                               item={item}

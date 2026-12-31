@@ -30,6 +30,7 @@ export const NO_CHANGES_MESSAGE = 'Send at least one field to change.';
 const categorySelect = { id: true, name: true } as const;
 
 const itemSelect = {
+  imageUrl: true,
   id: true,
   categoryId: true,
   name: true,
