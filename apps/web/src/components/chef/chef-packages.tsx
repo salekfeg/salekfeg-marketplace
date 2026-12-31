@@ -1,5 +1,6 @@
 "use client";
 
+import { DishPhotoEditor } from "@/components/menu/dish-photo";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
@@ -308,7 +309,8 @@ export function ChefPackages({ status }: { status: ListingStatus }) {
                 />
               ) : (
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
+                  <DishPhotoEditor base={`/me/chef/packages/${item.id}/image`} name={item.name} initial={item.imageUrl} />
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold">
                       {item.name}
                       {item.isActive ? null : (

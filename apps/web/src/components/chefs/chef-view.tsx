@@ -1,3 +1,4 @@
+import { DishThumb } from "@/components/menu/dish-photo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
@@ -150,7 +151,8 @@ export async function ChefView({ slug }: { slug: string }) {
                     key={item.id}
                     className="flex items-start justify-between gap-4 p-4"
                   >
-                    <div>
+                    <DishThumb imageUrl={item.imageUrl} name={item.name} />
+                    <div className="min-w-0 flex-1">
                       <p className="font-semibold">{item.name}</p>
                       {item.description ? (
                         <p className="mt-1 text-sm text-muted-foreground">

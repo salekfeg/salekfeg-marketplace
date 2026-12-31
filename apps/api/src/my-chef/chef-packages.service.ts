@@ -7,6 +7,8 @@ import {
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthenticatedUser } from '../auth/sessions.service.js';
 import { ListingStatus } from '../generated/prisma/client.js';
+import { CloudinaryClient } from '../images/cloudinary.client.js';
+import { deletePhoto } from '../images/dish-image.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EDITABLE_STATUSES } from './my-chef.service.js';
 import type { CreatePackageDto, UpdatePackageDto } from './package.dto.js';
@@ -30,6 +32,7 @@ const packageSelect = {
   description: true,
   indicativePriceInPence: true,
   isActive: true,
+  imageUrl: true,
 } as const;
 
 const PACKAGE_FIELDS = [
@@ -57,6 +60,7 @@ export class ChefPackagesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly cloudinary: CloudinaryClient,
   ) {}
 
   // The profile always comes from the session, never from the request.
@@ -194,6 +198,11 @@ export class ChefPackagesService {
   async remove(user: AuthenticatedUser, id: string, ipAddress?: string) {
     const chefProfileId = await this.editableProfileId(user.id);
 
+    const photo = await this.prisma.chefPackage.findFirst({
+      where: { id, chefProfileId },
+      select: { imageUrl: true },
+    });
+
     await this.prisma.$transaction(async (tx) => {
       const result = await tx.chefPackage.deleteMany({
         where: { id, chefProfileId },
@@ -213,6 +222,8 @@ export class ChefPackagesService {
         tx,
       );
     });
+    // Only after the row is really gone.
+    await deletePhoto(this.cloudinary, photo?.imageUrl);
 
     return { message: 'Package deleted' };
   }

@@ -2,6 +2,7 @@
 
 import { ImagePlus, UtensilsCrossed } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
+import { PhotoCropDialog } from "@/components/listings/photo-crop-dialog";
 import { apiRequest } from "@/lib/api";
 import { imageVariant } from "@/lib/image";
 import { uploadSignedImage, type UploadPermission } from "@/lib/image-api";
@@ -21,11 +22,13 @@ export function DishThumb({ imageUrl, name }: { imageUrl: string | null; name: s
   );
 }
 
-export function DishPhotoEditor({ itemId, name, initial }: { itemId: string; name: string; initial: string | null }) {
+// `base` is the API address of this dish's or specialty's picture.
+export function DishPhotoEditor({ base, name, initial }: { base: string; name: string; initial: string | null }) {
+  // The chosen file, while it is being cropped.
+  const [cropping, setCropping] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const base = `/me/restaurant/menu/items/${itemId}/image`;
 
   async function run(work: () => Promise<string | null>) {
     setBusy(true);
@@ -41,7 +44,16 @@ export function DishPhotoEditor({ itemId, name, initial }: { itemId: string; nam
   function choose(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
+    if (file) setCropping(URL.createObjectURL(file));
+  }
+
+  function closeCrop() {
+    if (cropping) URL.revokeObjectURL(cropping);
+    setCropping(null);
+  }
+
+  function upload(file: File) {
+    closeCrop();
     void run(async () => {
       const { upload } = await apiRequest<{ upload: UploadPermission }>(`${base}/signature`, { method: "POST" });
       if (file.size > upload.maxBytes) throw new Error("Choose a photo under 5 MB.");
@@ -56,6 +68,7 @@ export function DishPhotoEditor({ itemId, name, initial }: { itemId: string; nam
 
   return (
     <div className="flex flex-col items-center gap-2">
+      {cropping ? <PhotoCropDialog square src={cropping} onUse={upload} onCancel={closeCrop} /> : null}
       <DishThumb imageUrl={imageUrl} name={name} />
       <label className="flex cursor-pointer items-center gap-1 text-sm font-medium focus-within:underline">
         <ImagePlus aria-hidden="true" className="size-4" />

@@ -187,6 +187,7 @@ export class ListingsService {
             name: true,
             description: true,
             indicativePriceInPence: true,
+            imageUrl: true,
           },
         },
       },

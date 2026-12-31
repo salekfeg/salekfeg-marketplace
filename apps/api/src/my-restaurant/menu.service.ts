@@ -8,6 +8,8 @@ import { AuditService } from '../audit/audit.service.js';
 import type { AuthenticatedUser } from '../auth/sessions.service.js';
 import { ListingStatus } from '../generated/prisma/client.js';
 import { normaliseAllergens } from '../common/allergens.js';
+import { CloudinaryClient } from '../images/cloudinary.client.js';
+import { deletePhoto } from '../images/dish-image.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CategoryDto, CreateItemDto, UpdateItemDto } from './menu.dto.js';
 
@@ -76,6 +78,7 @@ export class MenuService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly cloudinary: CloudinaryClient,
   ) {}
 
   // The restaurant always comes from the session, never from the request.
@@ -371,6 +374,11 @@ export class MenuService {
   async deleteItem(user: AuthenticatedUser, id: string, ipAddress?: string) {
     const restaurantId = await this.approvedRestaurantId(user.id);
 
+    const photo = await this.prisma.menuItem.findFirst({
+      where: { id, restaurantId },
+      select: { imageUrl: true },
+    });
+
     await this.prisma.$transaction(async (tx) => {
       const result = await tx.menuItem.deleteMany({
         where: { id, restaurantId },
@@ -390,6 +398,8 @@ export class MenuService {
         tx,
       );
     });
+    // Only after the row is really gone.
+    await deletePhoto(this.cloudinary, photo?.imageUrl);
 
     return { message: 'Dish deleted' };
   }

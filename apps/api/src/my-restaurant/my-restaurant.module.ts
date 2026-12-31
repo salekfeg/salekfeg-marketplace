@@ -1,3 +1,4 @@
+import { ImagesModule } from '../images/images.module.js';
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
@@ -12,7 +13,7 @@ import { OrderingSettingsController } from './ordering-settings.controller.js';
 import { OrderingSettingsService } from './ordering-settings.service.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule, AuditModule],
+  imports: [PrismaModule, AuthModule, AuditModule, ImagesModule],
   controllers: [
     MyRestaurantController,
     MenuController,

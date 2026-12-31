@@ -68,6 +68,7 @@ export type ChefPackage = {
   id: string;
   name: string;
   description: string | null;
+  imageUrl: string | null;
   indicativePriceInPence: number;
 };
 

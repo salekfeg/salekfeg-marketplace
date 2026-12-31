@@ -584,7 +584,7 @@ export function MenuEditor() {
                         />
                       ) : (
                         <div className="flex flex-wrap items-start justify-between gap-3">
-                          <DishPhotoEditor itemId={item.id} name={item.name} initial={item.imageUrl} />
+                          <DishPhotoEditor base={`/me/restaurant/menu/items/${item.id}/image`} name={item.name} initial={item.imageUrl} />
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold">{item.name}</p>
                             <DishAllergens

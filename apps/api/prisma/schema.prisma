@@ -281,6 +281,7 @@ model ChefPackage {
   name                   String
   description            String?
   indicativePriceInPence Int
+  imageUrl               String? // optional photo of the food
   isActive               Boolean  @default(true)
   sortOrder              Int      @default(0)
   createdAt              DateTime @default(now())

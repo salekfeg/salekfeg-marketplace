@@ -135,7 +135,7 @@ describe('Public chef page (e2e, database mocked)', () => {
     const packages = calls[0].select.packages;
     expect(packages.where).toEqual({ isActive: true });
     expect(Object.keys(packages.select).sort()).toEqual(
-      ['id', 'name', 'description', 'indicativePriceInPence'].sort(),
+      ['id', 'name', 'description', 'indicativePriceInPence', 'imageUrl'].sort(),
     );
   });
 

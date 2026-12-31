@@ -56,10 +56,12 @@ export function PhotoCropDialog({
   src,
   onUse,
   onCancel,
+  square = false,
 }: {
   src: string;
   onUse: (file: File) => void;
   onCancel: () => void;
+  square?: boolean; // food photos; profile photos are round
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -181,7 +183,7 @@ export function PhotoCropDialog({
         Crop your photo
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Drag the photo to move it. Visitors will see what is inside the circle.
+        Drag the photo to move it. Visitors will see what is inside the {square ? "square" : "circle"}.
       </p>
 
       <div className="mt-4">
@@ -218,7 +220,7 @@ export function PhotoCropDialog({
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full border-2 border-white shadow-[0_0_0_999px_rgba(0,0,0,0.55)]"
+            className={`${square ? "rounded-xl" : "rounded-full"} pointer-events-none absolute inset-0 border-2 border-white shadow-[0_0_0_999px_rgba(0,0,0,0.55)]`}
           />
         </div>
       </div>
