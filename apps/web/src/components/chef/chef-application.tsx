@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, Eye } from "lucide-react";
+import { CalendarCheck, Eye, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -445,15 +445,18 @@ className="flex items-center gap-3 rounded-xl border border-border bg-background
 <Eye aria-hidden="true" className="size-5 shrink-0" />
                 View your public profile
               </Link>
-              <span className="text-muted-foreground"> · </span>
-              <Link
+              <Link href="/dashboard/chef/payments" className="flex items-center gap-3 rounded-xl border border-border bg-background p-4 text-sm font-semibold transition-colors hover:bg-muted">
+<Wallet aria-hidden="true" className="size-5 shrink-0" />
+Payout setup
+</Link>
+<Link
                 href="/dashboard/chef/bookings"
               
 className="flex items-center gap-3 rounded-xl border border-border bg-background p-4 text-sm font-semibold transition-colors hover:bg-muted">
 <CalendarCheck aria-hidden="true" className="size-5 shrink-0" />
                 Booking requests
               </Link>
-              <span className="text-muted-foreground">
+              <span className="col-span-full text-sm text-muted-foreground">
                 {" "}
                     Your photo, packages and days off are below.
               </span>

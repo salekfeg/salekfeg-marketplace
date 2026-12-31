@@ -386,7 +386,6 @@ className="flex items-center gap-3 rounded-xl border border-border bg-background
 <Eye aria-hidden="true" className="size-5 shrink-0" />
                 View your public page
               </Link>
-              <span className="text-muted-foreground"> · </span>
               <Link
                 href="/dashboard/restaurant/menu"
               
@@ -394,7 +393,6 @@ className="flex items-center gap-3 rounded-xl border border-border bg-background
 <UtensilsCrossed aria-hidden="true" className="size-5 shrink-0" />
                 Manage your menu
               </Link>
-              <span className="text-muted-foreground"> · </span>
               <Link
                 href="/dashboard/restaurant/hours"
               
@@ -402,7 +400,6 @@ className="flex items-center gap-3 rounded-xl border border-border bg-background
 <Clock aria-hidden="true" className="size-5 shrink-0" />
                 Set opening hours
               </Link>
-              <span className="text-muted-foreground"> · </span>
               <Link
                 href="/dashboard/restaurant/settings"
               
@@ -410,7 +407,6 @@ className="flex items-center gap-3 rounded-xl border border-border bg-background
 <Settings aria-hidden="true" className="size-5 shrink-0" />
                 Delivery settings
               </Link>
-              <span className="text-muted-foreground"> · </span>
               <Link
                 href="/dashboard/restaurant/payments"
               
@@ -418,7 +414,6 @@ className="flex items-center gap-3 rounded-xl border border-border bg-background
 <Wallet aria-hidden="true" className="size-5 shrink-0" />
                 Payments
               </Link>
-              <span className="text-muted-foreground"> · </span>
               <Link
                 href="/dashboard/restaurant/orders"
               

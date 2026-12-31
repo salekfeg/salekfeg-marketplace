@@ -1,3 +1,4 @@
+import { ChefPaymentsService } from '../chef-payments.js';
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import Stripe from 'stripe';
 import { WebhookProcessingStatus } from '../../generated/prisma/client.js';
@@ -28,6 +29,7 @@ export class StripeWebhookService {
     private readonly prisma: PrismaService,
     private readonly orderPayments: OrderPaymentsService,
     private readonly restaurantPayments: RestaurantPaymentsService,
+    private readonly chefPayments: ChefPaymentsService,
     private readonly payouts: PayoutReconciliationService,
   ) {}
 
@@ -190,7 +192,10 @@ export class StripeWebhookService {
         );
       }
       case 'account.updated': {
-        return this.restaurantPayments.syncAccount(event.data.object.id);
+        return (
+          (await this.restaurantPayments.syncAccount(event.data.object.id)) ||
+          (await this.chefPayments.syncAccount(event.data.object.id))
+        );
       }
       case 'transfer.created': {
         const transfer = event.data.object;

@@ -1,3 +1,7 @@
+import {
+  ChefPaymentsController,
+  ChefPaymentsService,
+} from './chef-payments.js';
 import { Logger, Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
@@ -17,9 +21,11 @@ import { StripePayoutGateway } from './stripe/stripe-payout.gateway.js';
 // Also provides the connected-accounts gateway (Stripe). It is null until a Stripe key is set.
 @Module({
   imports: [PrismaModule, AuthModule, AuditModule, MyRestaurantModule],
-  controllers: [RestaurantPaymentsController],
+  controllers: [RestaurantPaymentsController, ChefPaymentsController],
   providers: [
     RestaurantPaymentsService,
+    ChefPaymentsService,
+    ChefPaymentsService,
     {
       provide: PAYMENT_PROVIDER,
       useFactory: () => {
@@ -60,6 +66,7 @@ import { StripePayoutGateway } from './stripe/stripe-payout.gateway.js';
     CONNECT_GATEWAY,
     PAYOUT_GATEWAY,
     RestaurantPaymentsService,
+    ChefPaymentsService,
   ],
 })
 export class PaymentsModule {}

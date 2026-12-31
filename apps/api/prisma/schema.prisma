@@ -241,6 +241,10 @@ model MenuItem {
 model ChefProfile {
   id                   String        @id @default(uuid())
   userId               String        @unique
+  stripeConnectedAccountId  String?             @unique
+  stripeAccountStatus       StripeAccountStatus @default(NOT_STARTED)
+  stripeOnboardingCompleted Boolean             @default(false)
+  commissionAcceptedAt      DateTime?
   displayName          String
   slug                 String        @unique
   bio                  String?
