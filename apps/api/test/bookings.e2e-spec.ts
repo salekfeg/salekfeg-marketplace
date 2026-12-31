@@ -107,6 +107,7 @@ describe('Chef bookings (e2e)', () => {
       date,
       time: '18:30',
       guests: 6,
+      hasIngredients: true,
       addressLine: '1 High Street',
       postcode: 'm1 1ae',
       ...extra,

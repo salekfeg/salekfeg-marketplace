@@ -460,7 +460,10 @@ model ChefBooking {
   customerName  String
   customerPhone String
   note          String?
-  priceInPence  Int?
+  priceInPence  Int? // the whole price, ingredients included
+  // Does the customer already have the foodstuff? If not, the chef buys it and charges extra.
+  hasIngredients     Boolean @default(true)
+  ingredientsInPence Int     @default(0)
   status        BookingStatus @default(REQUESTED)
   declineReason String?
   expiresAt     DateTime

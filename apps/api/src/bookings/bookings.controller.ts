@@ -82,7 +82,13 @@ export class ChefBookingsController {
     @Body() dto: QuoteBookingDto,
     @Req() req: Request,
   ) {
-    return this.bookings.quote(user, ref, dto.priceInPence, req.ip);
+    return this.bookings.quote(
+      user,
+      ref,
+      dto.priceInPence,
+      req.ip,
+      dto.ingredientsInPence,
+    );
   }
 
   @Post(':reference/decline')

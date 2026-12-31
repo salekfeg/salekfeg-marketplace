@@ -54,16 +54,27 @@ export function BookingList({ as }: { as: "customer" | "chef" }) {
     }
   }
 
-  const quote = (reference: string) =>
+  const quote = (reference: string, hasIngredients: boolean) =>
     open({
       title: "Accept and set price",
-      description: `Booking ${reference}. Give the final price for the whole booking. The customer then approves it.`,
+      description: `Booking ${reference}. The customer then approves the total.`,
       confirmLabel: "Send price",
-      fields: [{ name: "price", label: "Price", kind: "money", placeholder: "250" }],
-      onConfirm: async ({ price }) => {
+      fields: [
+        { name: "price", label: "Your cooking price", kind: "money", placeholder: "250" },
+        ...(hasIngredients
+          ? []
+          : [{ name: "ingredients", label: "Cost of ingredients you will buy", kind: "money" as const, placeholder: "60" }]),
+      ],
+      onConfirm: async ({ price, ingredients }) => {
         const pounds = Number(price);
         if (!(pounds >= 1 && pounds <= 5000)) throw new Error("Enter a price from £1 to £5,000.");
-        await send(reference, "quote", { priceInPence: Math.round(pounds * 100) });
+        const extra = Number(ingredients ?? 0);
+        if (!hasIngredients && !(extra >= 1 && extra <= 5000))
+          throw new Error("Enter an ingredients cost from £1 to £5,000.");
+        await send(reference, "quote", {
+          priceInPence: Math.round(pounds * 100),
+          ...(hasIngredients ? {} : { ingredientsInPence: Math.round(extra * 100) }),
+        });
       },
     });
 
@@ -108,7 +119,19 @@ export function BookingList({ as }: { as: "customer" | "chef" }) {
               <p className="text-sm">
                 {b.reference} · {b.date} at {b.time} · {b.guests} guests · {BOOKING_STATUS[b.status]}
               </p>
-              {b.priceInPence ? <p className="text-sm">Price: {formatPence(b.priceInPence)}</p> : null}
+              <p className="text-sm font-medium">
+                {b.hasIngredients
+                  ? "Ingredients: provided by the customer"
+                  : "Ingredients: to be bought by the chef"}
+              </p>
+              {b.priceInPence ? (
+                <p className="text-sm">
+                  Total: {formatPence(b.priceInPence)}
+                  {b.ingredientsInPence > 0
+                    ? ` (cooking ${formatPence(b.priceInPence - b.ingredientsInPence)}, ingredients ${formatPence(b.ingredientsInPence)})`
+                    : ""}
+                </p>
+              ) : null}
               <p className="text-sm">
                 {[b.addressLine, b.postcode].filter(Boolean).join(", ")}
                 {b.customerPhone ? ` · ${b.customerPhone}` : ""}
@@ -118,7 +141,7 @@ export function BookingList({ as }: { as: "customer" | "chef" }) {
               <div className="mt-2 flex flex-wrap gap-2">
                 {as === "chef" && b.status === "REQUESTED" ? (
                   <>
-                    <Button onClick={() => quote(b.reference)}>Accept and set price</Button>
+                    <Button onClick={() => quote(b.reference, b.hasIngredients)}>Accept and set price</Button>
                     <Button onClick={() => decline(b.reference)}>Decline</Button>
                   </>
                 ) : null}

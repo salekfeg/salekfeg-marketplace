@@ -27,6 +27,8 @@ export function BookingForm({ packages, weekdays, noticeDays }: Props) {
     phone: "",
     note: "",
   });
+  // Not pre-chosen, so the customer has to answer.
+  const [ingredients, setIngredients] = useState<"yes" | "no" | "">("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -48,6 +50,7 @@ export function BookingForm({ packages, weekdays, noticeDays }: Props) {
         body: {
           ...form,
           guests: Number(form.guests),
+          hasIngredients: ingredients === "yes",
           phone: form.phone.trim() || undefined,
           note: form.note.trim() || undefined,
         },
@@ -86,6 +89,26 @@ export function BookingForm({ packages, weekdays, noticeDays }: Props) {
       {input("date", "Date", { type: "date", min: earliest })}
       {input("time", "Start time (UK time)", { type: "time" })}
       {input("guests", "Number of guests (1 to 50)", { type: "number", min: 1, max: 50 })}
+      <fieldset className="space-y-2 rounded-xl border border-border p-4">
+        <legend className="px-1 text-sm font-medium">Do you have the ingredients (foodstuff)?</legend>
+        {(
+          [
+            ["yes", "Yes, I have them. The chef only cooks."],
+            ["no", "No. The chef buys them and adds the cost to the price."],
+          ] as const
+        ).map(([value, label]) => (
+          <label key={value} className="flex items-center gap-3 text-sm">
+            <input
+              type="radio"
+              name="ingredients"
+              required
+              checked={ingredients === value}
+              onChange={() => setIngredients(value)}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
       {input("addressLine", "Address", { maxLength: 200 })}
       {input("postcode", "Postcode", { maxLength: 10 })}
       {input("phone", "Phone (only needed if your account has none)", { type: "tel", maxLength: 20 })}

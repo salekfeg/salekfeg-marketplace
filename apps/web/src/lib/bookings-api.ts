@@ -12,6 +12,8 @@ export type Booking = {
   postcode: string;
   note: string | null;
   priceInPence: number | null;
+  hasIngredients: boolean;
+  ingredientsInPence: number;
   declineReason: string | null;
 };
 

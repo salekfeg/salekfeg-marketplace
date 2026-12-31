@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsInt,
   IsOptional,
   IsString,
@@ -29,6 +30,9 @@ export class RequestBookingDto {
   @Max(50)
   guests!: number;
 
+  @IsBoolean()
+  hasIngredients!: boolean;
+
   @Transform(trim)
   @IsString()
   @Length(5, 200)
@@ -57,7 +61,13 @@ export class QuoteBookingDto {
   @IsInt()
   @Min(100)
   @Max(500_000)
-  priceInPence!: number;
+  priceInPence!: number; // for the cooking
+
+  @IsOptional()
+  @IsInt()
+  @Min(100)
+  @Max(500_000)
+  ingredientsInPence?: number;
 }
 
 export class DeclineBookingDto {

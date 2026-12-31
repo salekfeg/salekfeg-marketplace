@@ -45,6 +45,8 @@ const select = {
   customerPhone: true,
   note: true,
   priceInPence: true,
+  hasIngredients: true,
+  ingredientsInPence: true,
   declineReason: true,
   expiresAt: true,
   chefProfile: { select: { displayName: true } },
@@ -139,6 +141,7 @@ export class BookingsService {
         date: toDateColumn(dto.date),
         time: dto.time,
         guests: dto.guests,
+        hasIngredients: dto.hasIngredients,
         addressLine: dto.addressLine,
         postcode: `${postcode.outward} ${postcode.inward}`,
         customerName: contact.name,
@@ -237,10 +240,22 @@ export class BookingsService {
     reference: string,
     priceInPence: number,
     ip?: string,
+    ingredientsInPence = 0,
   ) {
     const chef = await this.chefOf(user.id);
     if (chef.status !== ListingStatus.APPROVED) {
       throw new ConflictException('Your chef profile is not approved.');
+    }
+    const booking = await this.prisma.chefBooking.findFirst({
+      where: { reference, chefProfileId: chef.id },
+      select: { hasIngredients: true },
+    });
+    if (booking && booking.hasIngredients !== (ingredientsInPence === 0)) {
+      throw new BadRequestException(
+        booking.hasIngredients
+          ? 'The customer has the ingredients, so do not charge for them.'
+          : 'Add the cost of the ingredients you will buy.',
+      );
     }
     return this.change(
       user.id,
@@ -249,7 +264,8 @@ export class BookingsService {
       ['REQUESTED'],
       {
         status: 'QUOTED',
-        priceInPence,
+        priceInPence: priceInPence + ingredientsInPence,
+        ingredientsInPence,
       },
       'chef',
       ip,
