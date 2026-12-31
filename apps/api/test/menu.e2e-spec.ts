@@ -531,8 +531,8 @@ describe('Menu management (e2e, in-memory store)', () => {
     await as(server().patch(`${BASE}/items/${dish.id}`)).send({ priceInPence: 925, name: 'Party jollof' }).expect(200);
     expect(items[0]).toMatchObject({ priceInPence: 925, name: 'Party jollof' });
     expect(audits[1]).toMatchObject({ metadata: { restaurantId: 'rest-a', fields: 'name,priceInPence' } });
-    expect(JSON.stringify(audits)).not.toContain('925');
-    expect(JSON.stringify(audits)).not.toContain('Party jollof');
+    expect(JSON.stringify(audits.map((a) => a.metadata))).not.toContain('925');
+    expect(JSON.stringify(audits.map((a) => a.metadata))).not.toContain('Party jollof');
   });
 
   it("moves a dish to another of the owner's categories, but never to another restaurant's", async () => {

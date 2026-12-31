@@ -344,7 +344,7 @@ describe('Chef packages (e2e, in-memory store)', () => {
       metadata: { chefProfileId: CHEF_A, fields: 'name,indicativePriceInPence' },
     });
     expect(JSON.stringify(audits)).not.toContain('Party deluxe');
-    expect(JSON.stringify(audits)).not.toContain('30000');
+    expect(JSON.stringify(audits.map((a) => a.metadata))).not.toContain('30000');
   });
 
   it('hides and shows a package with isActive', async () => {

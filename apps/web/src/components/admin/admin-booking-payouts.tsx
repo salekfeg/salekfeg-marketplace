@@ -16,6 +16,7 @@ type Row = {
   status: string;
   problemNote: string | null;
   canApprove: boolean;
+  canCancel: boolean;
 };
 
 export function AdminBookingPayouts() {
@@ -38,6 +39,26 @@ export function AdminBookingPayouts() {
       onConfirm: async () => {
         try {
           await apiRequest(`/admin/booking-payouts/${encodeURIComponent(row.reference)}/${action}`, { method: "POST" });
+        } finally {
+          setVersion((v) => v + 1);
+        }
+      },
+    });
+
+  const refund = (row: Row) =>
+    open({
+      title: "Cancel and refund",
+      description: `${row.customerName} gets ${formatPence(row.totalInPence)} back and ${row.chefName} is not paid. This cannot be undone.`,
+      confirmLabel: "Cancel and refund",
+      dismissLabel: "Keep booking",
+      destructive: true,
+      fields: [{ name: "reason", label: "Reason (the customer sees this)", kind: "text" }],
+      onConfirm: async ({ reason }) => {
+        try {
+          await apiRequest(`/admin/booking-payouts/${encodeURIComponent(row.reference)}/refund`, {
+            method: "POST",
+            body: { reason: reason.trim() },
+          });
         } finally {
           setVersion((v) => v + 1);
         }
@@ -67,7 +88,7 @@ export function AdminBookingPayouts() {
               </div>
             </div>
             <p className="mt-3 text-sm">
-              {row.status === "COMPLETED" ? "Visit done" : "Paid, visit not done yet"}
+              {row.status === "CANCELLED" ? "Cancelled and refunded" : row.status === "COMPLETED" ? "Visit done" : "Paid, visit not done yet"}
               {row.payoutStatus === "TRANSFERRED" ? " · Chef paid" : ""}
               {row.payoutStatus === "FAILED" ? " · Last transfer failed" : ""}
             </p>
@@ -78,7 +99,10 @@ export function AdminBookingPayouts() {
                   Approve payout
                 </Button>
               ) : null}
-              {row.problemNote ? (
+              {row.canCancel ? (
+                <Button variant="outline" onClick={() => refund(row)}>Cancel and refund</Button>
+              ) : null}
+              {row.problemNote && row.status !== "CANCELLED" ? (
                 <Button variant="outline" onClick={() => act(row, "clear-problem", "Problem settled", "The payout can then go ahead.")}>
                   Problem settled
                 </Button>

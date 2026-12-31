@@ -41,6 +41,7 @@ export function chefEarnings(priceInPence: number, ingredientsInPence: number) {
 const releasable = (): Prisma.ChefBookingWhereInput => ({
   status: 'COMPLETED',
   problemReportedAt: null,
+  payoutStatus: { not: 'CANCELLED' },
   OR: [
     { customerConfirmedAt: { not: null } },
     { completedAt: { lte: new Date(Date.now() - AUTO_RELEASE_MS) } },
@@ -86,7 +87,7 @@ export class BookingPayoutsService {
     await this.record(user.id, 'booking.visit_confirmed', reference);
   }
 
-  // Also covers a chef who never arrived, so it is allowed before the visit is marked done.
+  // Also covers a chef who never arrived, and a customer asking to cancel before the date.
   async reportProblem(
     user: AuthenticatedUser,
     reference: string,
@@ -97,13 +98,87 @@ export class BookingPayoutsService {
         reference,
         customerId: user.id,
         status: { in: ['CONFIRMED', 'COMPLETED'] },
-        date: { lte: new Date() },
         payoutStatus: { in: ['NOT_ELIGIBLE', 'FAILED'] },
       },
       { problemReportedAt: new Date(), problemNote: note },
       'A problem cannot be reported on this booking.',
     );
     await this.record(user.id, 'booking.problem_reported', reference);
+  }
+
+  // Only for bookings the chef has not been paid for. Always the full amount.
+  async cancelByAdmin(
+    admin: AuthenticatedUser,
+    reference: string,
+    reason: string,
+  ) {
+    await this.cancelAndRefund(admin, { reference }, reason);
+  }
+
+  // A chef who cannot come: the customer gets everything back.
+  async cancelByChef(
+    user: AuthenticatedUser,
+    reference: string,
+    reason: string,
+  ) {
+    await this.cancelAndRefund(
+      user,
+      { reference, chefProfile: { userId: user.id } },
+      reason,
+      'CONFIRMED',
+    );
+  }
+
+  private async cancelAndRefund(
+    actor: AuthenticatedUser,
+    which: Prisma.ChefBookingWhereInput,
+    reason: string,
+    only?: 'CONFIRMED',
+  ) {
+    const booking = await this.prisma.chefBooking.findFirst({
+      where: { ...which, status: only ?? { in: ['CONFIRMED', 'COMPLETED'] } },
+    });
+    if (!booking?.stripePaymentIntentId || !booking.priceInPence) {
+      throw refusal('This booking cannot be cancelled and refunded.');
+    }
+    if (!this.payments) throw refusal('Refunds are not available.', 503);
+    const found = await this.payments.inspectPayment?.(
+      booking.stripePaymentIntentId,
+    );
+    if (found === null)
+      throw refusal('Stripe could not be checked. Try again.', 503);
+    if (found?.disputed) {
+      throw refusal('This payment has a dispute. Handle it in Stripe.');
+    }
+    // Claimed first, so no payout can be approved while the money is going back.
+    await this.change(
+      {
+        id: booking.id,
+        status: booking.status,
+        payoutStatus: {
+          in: ['NOT_ELIGIBLE', 'ELIGIBLE', 'FAILED', 'CANCELLED'],
+        },
+        stripeTransferId: null,
+      },
+      { payoutStatus: 'CANCELLED' },
+      'The chef is already being paid for this booking.',
+    );
+    const refunded = await this.payments.refund({
+      paymentReference: booking.stripePaymentIntentId,
+      amountInPence: booking.priceInPence,
+    });
+    if (!refunded.ok) {
+      throw refusal('The refund did not go through. Try again.', 502);
+    }
+    await this.prisma.chefBooking.update({
+      where: { id: booking.id },
+      data: { status: 'CANCELLED', declineReason: reason },
+    });
+    await this.record(
+      actor.id,
+      'booking.cancelled_and_refunded',
+      booking.reference,
+    );
   }
 
   async clearProblem(admin: AuthenticatedUser, reference: string) {
@@ -117,7 +192,13 @@ export class BookingPayoutsService {
 
   async list() {
     const rows = await this.prisma.chefBooking.findMany({
-      where: { status: { in: ['CONFIRMED', 'COMPLETED'] } },
+      // Cancelled ones are listed only if money had been taken.
+      where: {
+        OR: [
+          { status: { in: ['CONFIRMED', 'COMPLETED'] } },
+          { status: 'CANCELLED', paidAt: { not: null } },
+        ],
+      },
       orderBy: { date: 'desc' },
       take: 100,
       include: { chefProfile: { select: { displayName: true } } },
@@ -135,7 +216,12 @@ export class BookingPayoutsService {
       payoutStatus: r.payoutStatus,
       status: r.status,
       problemNote: r.problemReportedAt ? r.problemNote : null,
+      canCancel:
+        r.status !== 'CANCELLED' &&
+        r.payoutStatus !== 'TRANSFERRED' &&
+        r.payoutStatus !== 'APPROVED',
       canApprove:
+        r.payoutStatus !== 'CANCELLED' &&
         r.status === 'COMPLETED' &&
         !r.problemReportedAt &&
         r.payoutStatus !== 'TRANSFERRED' &&
@@ -243,6 +329,13 @@ export class BookingPayoutsService {
   }
 }
 
+class ReasonDto {
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @Length(3, 300)
+  reason!: string;
+}
+
 class ProblemDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
@@ -259,6 +352,16 @@ export class BookingVisitsController {
   @HttpCode(204)
   complete(@CurrentUser() u: AuthenticatedUser, @Param('reference') r: string) {
     return this.bookings.complete(u, r);
+  }
+
+  @Post('me/chef/bookings/:reference/cancel-paid')
+  @HttpCode(204)
+  cancelPaid(
+    @CurrentUser() u: AuthenticatedUser,
+    @Param('reference') r: string,
+    @Body() dto: ReasonDto,
+  ) {
+    return this.bookings.cancelByChef(u, r, dto.reason);
   }
 
   @Post('bookings/:reference/confirm-visit')
@@ -293,6 +396,16 @@ export class BookingPayoutsController {
   @HttpCode(204)
   approve(@CurrentUser() u: AuthenticatedUser, @Param('reference') r: string) {
     return this.bookings.approve(u, r);
+  }
+
+  @Post(':reference/refund')
+  @HttpCode(204)
+  refund(
+    @CurrentUser() u: AuthenticatedUser,
+    @Param('reference') r: string,
+    @Body() dto: ReasonDto,
+  ) {
+    return this.bookings.cancelByAdmin(u, r, dto.reason);
   }
 
   @Post(':reference/clear-problem')

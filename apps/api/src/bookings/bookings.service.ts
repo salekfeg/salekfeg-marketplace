@@ -45,6 +45,7 @@ const select = {
   customerPhone: true,
   note: true,
   priceInPence: true,
+  paidAt: true,
   completedAt: true,
   customerConfirmedAt: true,
   problemReportedAt: true,

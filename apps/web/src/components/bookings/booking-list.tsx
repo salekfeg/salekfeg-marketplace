@@ -87,6 +87,17 @@ export function BookingList({ as }: { as: "customer" | "chef" }) {
       onConfirm: ({ note }) => send(reference, "problem", { note: note.trim() }),
     });
 
+  const cancelPaid = (reference: string) =>
+    open({
+      title: "Cancel and refund",
+      description: `Booking ${reference} will be cancelled and the customer refunded in full. This cannot be undone.`,
+      confirmLabel: "Cancel and refund",
+      dismissLabel: "Keep booking",
+      destructive: true,
+      fields: [{ name: "reason", label: "Reason (the customer sees this)", kind: "text" }],
+      onConfirm: ({ reason }) => send(reference, "cancel-paid", { reason: reason.trim() }),
+    });
+
   const quote = (reference: string, hasIngredients: boolean) =>
     open({
       title: "Accept and set price",
@@ -184,11 +195,17 @@ export function BookingList({ as }: { as: "customer" | "chef" }) {
                 {as === "chef" && b.status === "CONFIRMED" ? (
                   <Button onClick={() => act(b.reference, "complete")}>Mark visit as done</Button>
                 ) : null}
+                {as === "chef" && b.status === "CONFIRMED" ? (
+                  <Button variant="outline" onClick={() => cancelPaid(b.reference)}>Cancel and refund</Button>
+                ) : null}
+                {b.status === "CANCELLED" && b.paidAt ? (
+                  <p className="text-sm font-medium">The payment was refunded in full.</p>
+                ) : null}
                 {as !== "chef" && b.status === "COMPLETED" && !b.customerConfirmedAt && !b.problemReportedAt ? (
                   <Button onClick={() => act(b.reference, "confirm-visit")}>Yes, the visit happened</Button>
                 ) : null}
                 {as !== "chef" && (b.status === "CONFIRMED" || b.status === "COMPLETED") && !b.problemReportedAt ? (
-                  <Button variant="outline" onClick={() => report(b.reference)}>Report a problem</Button>
+                  <Button variant="outline" onClick={() => report(b.reference)}>{b.status === "CONFIRMED" ? "Report a problem or ask to cancel" : "Report a problem"}</Button>
                 ) : null}
                 {b.problemReportedAt ? <p className="text-sm font-medium">A problem is being looked into.</p> : null}
                 {as !== "chef" && b.status === "AWAITING_PAYMENT" ? (

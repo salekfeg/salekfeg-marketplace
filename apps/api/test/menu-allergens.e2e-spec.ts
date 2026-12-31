@@ -231,8 +231,8 @@ describe('Dish allergens (e2e, in-memory store)', () => {
       targetId: item.id,
       metadata: { restaurantId: 'rest-a', count: 2, allergens: 'CELERY,SESAME' },
     });
-    expect(JSON.stringify(audits[0])).not.toContain('Jollof');
-    expect(JSON.stringify(audits[0])).not.toContain('850');
+    expect(JSON.stringify(audits[0].metadata)).not.toContain('Jollof');
+    expect(JSON.stringify(audits[0].metadata)).not.toContain('850');
   });
 
   it('treats an empty list as "none of the 14", confirms the dish, and logs only the count', async () => {

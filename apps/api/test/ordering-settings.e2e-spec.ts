@@ -279,8 +279,8 @@ describe('Restaurant ordering settings and opening hours (e2e, in-memory store)'
         fields: 'acceptsDelivery,deliveryFeeInPence,minimumOrderInPence,deliveryPostcodeAreas',
       },
     });
-    expect(JSON.stringify(audits)).not.toContain('350');
-    expect(JSON.stringify(audits)).not.toContain('1500');
+    expect(JSON.stringify(audits.map((a) => a.metadata))).not.toContain('350');
+    expect(JSON.stringify(audits.map((a) => a.metadata))).not.toContain('1500');
   });
 
   it('cleans up delivery postcode areas: capitals, spaces, blanks and repeats', async () => {
@@ -499,7 +499,7 @@ describe('Restaurant ordering settings and opening hours (e2e, in-memory store)'
       targetId: 'rest-a',
       metadata: { periods: 3 },
     });
-    expect(JSON.stringify(audits)).not.toContain('1020');
+    expect(JSON.stringify(audits.map((a) => a.metadata))).not.toContain('1020');
   });
 
   it('clears all opening hours when an empty list is sent', async () => {

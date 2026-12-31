@@ -13,6 +13,7 @@ export type Booking = {
   note: string | null;
   priceInPence: number | null;
   hasIngredients: boolean;
+  paidAt: string | null;
   customerConfirmedAt: string | null;
   problemReportedAt: string | null;
   ingredientsInPence: number;
