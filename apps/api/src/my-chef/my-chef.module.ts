@@ -1,3 +1,4 @@
+import { ChefPresenceController } from './chef-presence.js';
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
@@ -16,7 +17,7 @@ import { MyChefService } from './my-chef.service.js';
 
 @Module({
   imports: [PrismaModule, AuthModule, AuditModule, ImagesModule],
-  controllers: [
+  controllers: [ChefPresenceController, 
     MyChefController,
     ChefPackagesController,
     ChefDaysOffController,

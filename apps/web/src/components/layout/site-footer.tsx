@@ -11,6 +11,17 @@ export function SiteFooter() {
           <p className="mt-3 max-w-xs text-sm text-muted-foreground">
             {siteConfig.tagline}
           </p>
+          <address className="mt-5 space-y-1 text-sm not-italic text-muted-foreground">
+            <p className="font-semibold text-foreground">SALEKFEG TECHNOLOGY LIMITED</p>
+            <p>Registered office: 6 Seathwaite Close, Middleton, Manchester, England, M24 5YB</p>
+            <p>
+              <a href="tel:+441619483390" className="underline">(+44) 1619 483 390</a>
+            </p>
+            <p>
+              <a href="mailto:support@salekfeg.com" className="underline">support@salekfeg.com</a>
+            </p>
+            <p>Company number 17410016</p>
+          </address>
         </div>
 
         {footerNav.map((group) => (

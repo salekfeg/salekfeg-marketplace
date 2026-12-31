@@ -1,3 +1,4 @@
+import { ChefPresence } from "@/components/chef/chef-presence";
 import Link from "next/link";
 import { AuthActions } from "@/components/auth/auth-actions";
 import { MobileMenu } from "@/components/layout/mobile-menu";
@@ -16,6 +17,7 @@ export function SiteHeader() {
       </a>
 
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      <ChefPresence />
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
           {/* A plain text wordmark. This is not an official logo. */}
           <Link

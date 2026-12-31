@@ -1,3 +1,4 @@
+import { CuisineFlag, OnlineDot } from "@/components/chefs/cuisine-flag";
 import { DishThumb } from "@/components/menu/dish-photo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -63,6 +64,7 @@ export async function ChefView({ slug }: { slug: string }) {
             <h1 className="text-3xl font-semibold sm:text-4xl">
               {chef.displayName}
             </h1>
+            {chef.online ? <OnlineDot /> : null}
             <DemoBadge name={chef.displayName} />
           </div>
           <p className="mt-1 text-sm font-medium text-primary-dark">
@@ -88,9 +90,10 @@ export async function ChefView({ slug }: { slug: string }) {
               {chef.cuisines.map((cuisine) => (
                 <li
                   key={cuisine}
-                  className="rounded-full border border-border bg-muted px-3 py-1 text-sm font-medium"
+                  className="flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-sm font-medium"
                 >
-                  {cuisine}
+                  <CuisineFlag cuisine={cuisine} />
+              {cuisine}
                 </li>
               ))}
             </ul>

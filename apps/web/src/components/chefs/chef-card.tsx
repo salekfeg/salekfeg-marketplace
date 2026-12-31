@@ -1,3 +1,4 @@
+import { CuisineFlag, OnlineDot } from "@/components/chefs/cuisine-flag";
 import Link from "next/link";
 import { ChefAvatar } from "@/components/listings/chef-avatar";
 import { DemoBadge } from "@/components/listings/demo-badge";
@@ -26,6 +27,7 @@ export function ChefCard({ chef }: { chef: ChefSummary }) {
                 {chef.displayName}
               </Link>
             </h2>
+            {chef.online ? <OnlineDot /> : null}
             <DemoBadge name={chef.displayName} />
           </div>
 
@@ -42,8 +44,9 @@ export function ChefCard({ chef }: { chef: ChefSummary }) {
           {chef.cuisines.map((cuisine) => (
             <li
               key={cuisine}
-              className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium"
+              className="flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium"
             >
+              <CuisineFlag cuisine={cuisine} />
               {cuisine}
             </li>
           ))}
@@ -51,7 +54,7 @@ export function ChefCard({ chef }: { chef: ChefSummary }) {
       ) : null}
 
       {chef.specialities.length > 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className="mt-3 text-sm font-bold">
           Specialities: {chef.specialities.join(", ")}
         </p>
       ) : null}

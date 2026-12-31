@@ -47,7 +47,18 @@ const chefCardSelect = {
   cuisines: true,
   serviceAreas: true,
   photoUrl: true,
+  lastSeenAt: true,
 } as const;
+
+// Visitors learn only whether the chef is here now, never when they were last seen.
+const ONLINE_MS = 2 * 60_000;
+function withPresence<T extends { lastSeenAt?: Date | null }>(chef: T) {
+  const { lastSeenAt, ...rest } = chef;
+  return {
+    ...rest,
+    online: !!lastSeenAt && Date.now() - lastSeenAt.getTime() < ONLINE_MS,
+  };
+}
 
 function pagingFrom(query: { page?: number; pageSize?: number }) {
   const page = query.page ?? 1;
@@ -163,7 +174,7 @@ export class ListingsService {
       this.prisma.chefProfile.count({ where }),
     ]);
 
-    return { items, total, page, pageSize };
+    return { items: items.map(withPresence), total, page, pageSize };
   }
 
   async getChef(slug: string) {
@@ -196,6 +207,6 @@ export class ListingsService {
     if (!chef) {
       throw new NotFoundException(NOT_FOUND_MESSAGE);
     }
-    return chef;
+    return withPresence(chef);
   }
 }

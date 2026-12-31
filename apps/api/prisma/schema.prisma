@@ -251,6 +251,7 @@ model ChefProfile {
   yearsOfExperience    Int?
   specialities         String[]
   cuisines             String[]
+  lastSeenAt           DateTime? // drives the "online now" dot
   serviceAreas         String[] // plain text places, cleaned up when saved, for example "Manchester"
   photoUrl             String? // an address we built from our own cloud name. Never supplied by the browser.
   availableWeekdays    Int[]         @default([]) // the days of the week the chef takes bookings: 1 = Monday ... 7 = Sunday

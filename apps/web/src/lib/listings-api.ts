@@ -53,6 +53,7 @@ export type RestaurantDetail = RestaurantSummary & {
 };
 
 export type ChefSummary = {
+  online: boolean;
   id: string;
   displayName: string;
   slug: string;

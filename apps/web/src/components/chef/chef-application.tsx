@@ -1,5 +1,6 @@
 "use client";
 
+import { CuisineFlag } from "@/components/chefs/cuisine-flag";
 import { CalendarCheck, Eye, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -560,6 +561,7 @@ className="flex items-center gap-3 rounded-xl border border-border bg-background
                     onChange={() => toggleCuisine(cuisine)}
                     className="size-4 accent-primary"
                   />
+                  <CuisineFlag cuisine={cuisine} />
                   {cuisine}
                 </label>
               ))}

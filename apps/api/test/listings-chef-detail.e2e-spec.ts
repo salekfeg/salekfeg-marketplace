@@ -101,6 +101,7 @@ describe('Public chef page (e2e, database mocked)', () => {
         'cuisines',
         'serviceAreas',
         'photoUrl',
+        'lastSeenAt',
         'availableWeekdays',
         'minimumNoticeDays',
         'packages',
