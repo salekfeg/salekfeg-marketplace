@@ -1,3 +1,4 @@
+import { VerifiedEmailGuard } from '../auth/verified-email.guard.js';
 import {
   Body,
   Controller,
@@ -29,6 +30,7 @@ export class BookingsController {
   constructor(private readonly bookings: BookingsService) {}
 
   @Throttle(REQUEST_LIMIT)
+  @UseGuards(VerifiedEmailGuard)
   @Post()
   request(
     @CurrentUser() user: AuthenticatedUser,

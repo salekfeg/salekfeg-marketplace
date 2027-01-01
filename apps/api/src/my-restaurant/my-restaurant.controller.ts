@@ -1,3 +1,4 @@
+import { VerifiedEmailGuard } from '../auth/verified-email.guard.js';
 import {
   Body,
   Controller,
@@ -31,6 +32,7 @@ export class MyRestaurantController {
 
   // At most 10 per hour from one IP address.
   @Throttle({ default: { limit: 10, ttl: 60 * 60 * 1000 } })
+  @UseGuards(VerifiedEmailGuard)
   @Post()
   create(
     @CurrentUser() user: AuthenticatedUser,
@@ -51,6 +53,7 @@ export class MyRestaurantController {
 
   // At most 10 per hour from one IP address.
   @Throttle({ default: { limit: 10, ttl: 60 * 60 * 1000 } })
+  @UseGuards(VerifiedEmailGuard)
   @Post('submit')
   @HttpCode(HttpStatus.OK)
   submit(@CurrentUser() user: AuthenticatedUser, @Req() req: Request) {

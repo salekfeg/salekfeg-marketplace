@@ -1,3 +1,4 @@
+import { VerifiedEmailGuard } from '../auth/verified-email.guard.js';
 import {
   Body,
   Controller,
@@ -29,6 +30,7 @@ export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
 
   @Throttle(PLACE_LIMIT)
+  @UseGuards(VerifiedEmailGuard)
   @Post()
   place(
     @CurrentUser() user: AuthenticatedUser,

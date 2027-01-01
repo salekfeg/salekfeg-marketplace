@@ -62,6 +62,7 @@ function findOne(where: Row, select?: Row): Row | null {
 }
 
 const prismaMock = {
+  user: { findUnique: async () => ({ emailVerifiedAt: new Date() }) },
   session: {
     findUnique: async ({ where }: { where: { tokenHash: string } }) => {
       const token = Object.keys(tokenOwner).find(
