@@ -1,3 +1,8 @@
+import {
+  EmailService,
+  PasswordResetController,
+  PasswordResetService,
+} from './password-reset.js';
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { AuthController } from './auth.controller.js';
@@ -7,8 +12,8 @@ import { SessionsService } from './sessions.service.js';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [AuthController],
-  providers: [AuthService, PasswordService, SessionsService],
+  controllers: [AuthController, PasswordResetController],
+  providers: [EmailService, PasswordResetService, AuthService, PasswordService, SessionsService],
   exports: [SessionsService],
 })
 export class AuthModule {}

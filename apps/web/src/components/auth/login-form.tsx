@@ -119,6 +119,9 @@ export function LoginForm({ next }: { next: string }) {
           aria-describedby={fieldErrors.password ? "password-error" : undefined}
           className={inputClass}
         />
+        <Link href="/forgot-password" className="mt-2 inline-block text-sm underline">
+          Forgot your password?
+        </Link>
         {fieldErrors.password ? (
           <p id="password-error" className="mt-1 text-sm text-destructive">
             {fieldErrors.password}
