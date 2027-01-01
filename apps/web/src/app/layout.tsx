@@ -1,3 +1,4 @@
+import { VerifyBanner } from "@/components/auth/verify-banner";
 import type { Metadata } from "next";
 import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import { AuthProvider } from "@/components/auth/auth-provider";
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader />
           {/* Every page renders inside this one <main>. Pages must not add their own. */}
           <main id="main-content" className="flex flex-1 flex-col">
+            <VerifyBanner />
             {children}
           </main>
           <SiteFooter />

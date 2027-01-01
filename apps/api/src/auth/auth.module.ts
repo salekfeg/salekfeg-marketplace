@@ -1,4 +1,8 @@
 import {
+  EmailVerificationController,
+  EmailVerificationService,
+} from './email-verification.js';
+import {
   EmailService,
   PasswordResetController,
   PasswordResetService,
@@ -12,8 +16,8 @@ import { SessionsService } from './sessions.service.js';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [AuthController, PasswordResetController],
-  providers: [EmailService, PasswordResetService, AuthService, PasswordService, SessionsService],
+  controllers: [AuthController, PasswordResetController, EmailVerificationController],
+  providers: [EmailVerificationService, EmailService, PasswordResetService, AuthService, PasswordService, SessionsService],
   exports: [SessionsService],
 })
 export class AuthModule {}

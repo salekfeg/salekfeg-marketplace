@@ -1,3 +1,4 @@
+import { EmailVerificationService } from './email-verification.js';
 import {
   Body,
   Controller,
@@ -34,14 +35,17 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly sessions: SessionsService,
+    private readonly verification: EmailVerificationService,
   ) {}
 
   // At most 5 registrations per 15 minutes from one IP address.
   @Throttle({ default: { limit: 5, ttl: 15 * 60 * 1000 } })
   @Post('register')
   @HttpCode(HttpStatus.ACCEPTED)
-  register(@Body() dto: RegisterDto) {
-    return this.auth.register(dto);
+  async register(@Body() dto: RegisterDto) {
+    const result = await this.auth.register(dto);
+    this.verification.sendInBackground(dto.email);
+    return result;
   }
 
   // At most 10 login attempts per 15 minutes from one IP address.
