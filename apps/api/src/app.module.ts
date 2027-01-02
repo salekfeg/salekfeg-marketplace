@@ -6,6 +6,7 @@ import { AdminRestaurantsModule } from './admin-restaurants/admin-restaurants.mo
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
+import { NotificationsModule } from './notifications/order-emails.js';
 import { HealthModule } from './health/health.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
 import { ImagesModule } from './images/images.module.js';
@@ -25,6 +26,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     PrismaModule,
     HealthModule,
     AuthModule,
+    NotificationsModule,
     ListingsModule,
     MyRestaurantModule,
     MyChefModule,

@@ -9,7 +9,6 @@ const SEEN = "salekfeg-greeted";
 // A small chef in the corner. It says hello once per browser; after that it waits to be clicked.
 export function Greeter() {
   const [open, setOpen] = useState(false);
-  const [waving, setWaving] = useState(false);
 
   useEffect(() => {
     try {
@@ -19,14 +18,12 @@ export function Greeter() {
     }
     const hello = setTimeout(() => {
       setOpen(true);
-      setWaving(true);
     }, 1500);
     return () => clearTimeout(hello);
   }, []);
 
   function close() {
     setOpen(false);
-    setWaving(false);
     try {
       window.localStorage.setItem(SEEN, "1");
     } catch {}
@@ -100,11 +97,6 @@ export function Greeter() {
           <path d="M36 16q-3 7 0 15M60 16q3 7 0 15" fill="none" stroke="#f3c77f" strokeWidth="2" strokeLinecap="round" />
           <rect x="27" y="30" width="42" height="10" rx="4" fill="#d9381e" />
           <path d="M31 35h34" stroke="#ffd166" strokeWidth="2" strokeLinecap="round" strokeDasharray="4 4" />
-          {/* the waving hand */}
-          <g className={waving ? "greeter-wave" : ""} style={{ transformOrigin: "82px 82px" }}>
-            <path d="M82 70v-8M76 72l-3-7M88 72l3-7" stroke="#c98a5e" strokeWidth="5" strokeLinecap="round" />
-            <circle cx="82" cy="75" r="8" fill="#c98a5e" />
-          </g>
         </svg>
       </button>
     </div>

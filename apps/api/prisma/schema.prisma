@@ -356,6 +356,7 @@ model ChefPortfolioImage {
 // placed (names, prices, fees, the commission rate), so an old order never changes.
 // Money is in whole pence. The commission is a percentage of the food subtotal only.
 model Order {
+  emailedStatus OrderStatus? // the last status an email was sent about
   // Set from Stripe's dispute events. Empty means there has never been a dispute.
   disputeStatus DisputeStatus?
   // Who bore a dispute lost after the restaurant was paid: "restaurant" or "platform".
