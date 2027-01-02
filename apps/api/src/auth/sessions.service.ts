@@ -20,6 +20,7 @@ export interface AuthenticatedUser {
 }
 
 export interface ValidatedSession {
+  twoFactorVerified: boolean;
   sessionId: string;
   user: AuthenticatedUser;
 }
@@ -92,6 +93,7 @@ export class SessionsService {
     // Only safe fields leave this method. The password hash is never included.
     return {
       sessionId: session.id,
+      twoFactorVerified: session.twoFactorAt !== null,
       user: {
         id: session.user.id,
         email: session.user.email,

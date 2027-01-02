@@ -102,6 +102,7 @@ describe('SessionsService', () => {
 
     expect(result).toEqual({
       sessionId: 's1',
+      twoFactorVerified: true,
       user: {
         id: 'u1',
         email: 'ada@example.com',

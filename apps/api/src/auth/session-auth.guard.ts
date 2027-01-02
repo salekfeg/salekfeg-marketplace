@@ -13,6 +13,7 @@ export const AUTH_REQUIRED_MESSAGE = 'Authentication required';
 
 // A request that has passed the guard also carries the logged-in user.
 export interface AuthenticatedRequest extends Request {
+  twoFactorVerified?: boolean;
   user: AuthenticatedUser;
   sessionId: string;
 }
@@ -37,6 +38,7 @@ export class SessionAuthGuard implements CanActivate {
 
     request.user = validated.user;
     request.sessionId = validated.sessionId;
+    request.twoFactorVerified = validated.twoFactorVerified;
     return true;
   }
 }

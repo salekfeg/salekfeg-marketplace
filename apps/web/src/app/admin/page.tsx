@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AdminDashboard } from "@/components/admin/admin-dashboard";
+import { TwoFactorGate } from "@/components/admin/two-factor-gate";
 import { PageIntro } from "@/components/layout/page-intro";
 
 export const metadata: Metadata = {
@@ -17,7 +18,9 @@ export default function AdminPage() {
         text="Review applications, look up orders and bookings, and step in when something goes wrong. Every decision is recorded in the audit log."
       />
       <div className="mx-auto w-full max-w-5xl px-6 pb-16">
-        <AdminDashboard />
+        <TwoFactorGate>
+          <AdminDashboard />
+        </TwoFactorGate>
       </div>
     </>
   );

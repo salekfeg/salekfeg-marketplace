@@ -71,6 +71,10 @@ enum PaymentStatus {
 
 // One row per person. This is the single login identity for the whole platform.
 model User {
+  totpSecret       String? // encrypted
+  totpEnabledAt    DateTime?
+  totpLastStep     Int? // the last code used, so it cannot be replayed
+  backupCodeHashes String[]
   passwordResets PasswordReset[]
   emailVerifications EmailVerification[]
   id              String        @id @default(uuid())
@@ -139,6 +143,7 @@ model EmailVerification {
 }
 
 model Session {
+  twoFactorAt DateTime? // when this sign-in passed the second step
   id         String   @id @default(uuid())
   userId     String
   tokenHash  String   @unique // SHA-256 hash of the session token. The token itself is never stored.

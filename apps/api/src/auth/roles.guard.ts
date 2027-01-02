@@ -35,6 +35,14 @@ export class RolesGuard implements CanActivate {
       throw new ForbiddenException(FORBIDDEN_MESSAGE);
     }
 
+    // Administrators must also have passed the second step in this sign-in.
+    if (allowedRoles.includes('ADMIN') && request.twoFactorVerified === false) {
+      throw new ForbiddenException({
+        error: 'TWO_FACTOR_REQUIRED',
+        message: 'Enter your authenticator code on the Administration page.',
+      });
+    }
+
     return true;
   }
 }
