@@ -5,6 +5,7 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
+import { BookingEmailsService } from './booking-emails.js';
 import { EmailService } from '../auth/password-reset.js';
 import { OrderStatus } from '../generated/prisma/client.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
@@ -129,6 +130,6 @@ export class OrderEmailsService implements OnModuleInit, OnModuleDestroy {
 
 @Module({
   imports: [PrismaModule],
-  providers: [EmailService, OrderEmailsService],
+  providers: [EmailService, OrderEmailsService, BookingEmailsService],
 })
 export class NotificationsModule {}

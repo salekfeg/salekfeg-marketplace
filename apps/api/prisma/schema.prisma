@@ -486,6 +486,7 @@ enum BookingStatus {
 
 // A home chef booking. Never shares a table with restaurant orders.
 model ChefBooking {
+  emailedStatus BookingStatus? // the last status an email was sent about
   id            String        @id @default(uuid())
   reference     String        @unique
   customerId    String
