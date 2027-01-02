@@ -34,6 +34,7 @@ export const footerNav = [
     links: [
       { label: "Terms and conditions", href: "/terms" },
       { label: "Privacy policy", href: "/privacy" },
+      { label: "Refunds and cancellations", href: "/refunds" },
     ],
   },
 ] as const;

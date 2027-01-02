@@ -1,58 +1,20 @@
 import type { Metadata } from "next";
-import { PageIntro } from "@/components/layout/page-intro";
-import { DraftNotice } from "@/components/sections/draft-notice";
-import { siteConfig } from "@/config/site";
+import { LegalPage, type LegalSection } from "@/components/layout/legal-page";
 
-export const metadata: Metadata = {
-  title: "Privacy policy",
-  description: "How personal information is used and protected.",
-};
+export const metadata: Metadata = { title: "Privacy policy" };
 
-// OUTLINE ONLY. It lists the kinds of data the platform is designed to hold,
-// so a qualified person can write the real policy (UK GDPR applies).
-// Do not publish without legal review.
-const outline = [
-  "Who is responsible for your data",
-  "What we collect: account details (name, email, phone), addresses, orders, bookings, reviews, and records of sensitive actions on the platform",
-  "Passwords: stored only as one-way hashes, never as readable text",
-  "Payments: handled by our payment provider, and we never store full card details",
-  "Why we use your data and our legal basis for it",
-  "Who we share it with, such as restaurants, home chefs and service providers",
-  "How long we keep it",
-  "Your rights, including access, correction and deletion",
-  "Cookies, including the cookie that keeps you logged in",
-  "How to contact us about your data",
+const SECTIONS: LegalSection[] = [
+  ["Who is responsible for your data", "The data controller is SALEKFEG TECHNOLOGY LIMITED (company number 17410016), 6 Seathwaite Close, Middleton, Manchester, England, M24 5YB, support@salekfeg.com, (+44) 1619 483 390."],
+  ["What we collect", "Account details: name, email and a protected (hashed) password, and two-step sign-in data if you turn it on.", "Orders and bookings: phone number, address, items, notes (which may mention allergies), amounts and problem reports.", "Restaurants and chefs: business or profile details, photos, food safety declaration, Stripe account reference, and for chefs whether they are online now.", "Technical data: sign-in sessions, IP address and an audit record of important actions."],
+  ["Why we use it, and our lawful basis", "To run your account, orders, bookings and payments (contract). To keep the platform secure and prevent fraud (legitimate interests). To keep financial records (legal obligation). [Adviser to confirm the basis and condition for any health information such as allergies.]"],
+  ["Who we share it with", "The restaurant or chef for your order or booking. A chef sees your full address and phone number only after you pay.", "Our service providers: Stripe (payments and identity checks), Cloudinary (photos), Resend (email) and [hosting and database provider]. Authorities where the law requires it. We do not sell your data."],
+  ["Transfers outside the UK", "Some providers process data outside the UK. [Confirm each provider and the safeguard used.]"],
+  ["How long we keep it", "[Set periods for accounts, orders, financial records, audit logs and unsuccessful applications.]"],
+  ["Cookies and browser storage", "We use a sign-in cookie that the site needs, and store small items in your browser, such as your basket and whether you closed the greeting. We do not use advertising or analytics cookies. [Confirm before launch.]"],
+  ["Your rights", "You can ask for a copy of your data, correction, deletion, restriction or transfer, and object to some uses. Email support@salekfeg.com."],
+  ["Complaints", "Tell us first at support@salekfeg.com. We will acknowledge a data protection complaint within 30 days, look into it without undue delay and tell you the outcome. You can also complain to the Information Commissioner’s Office at ico.org.uk."],
 ];
 
 export default function PrivacyPage() {
-  return (
-    <>
-      <PageIntro eyebrow="Legal" title="Privacy policy" />
-
-      <div className="mx-auto w-full max-w-3xl space-y-8 px-6 pb-12">
-        <DraftNotice>
-          This policy has not been written or reviewed yet. The sections below
-          show what it will cover. Please do not rely on this page until it has
-          been reviewed by a qualified legal professional.
-        </DraftNotice>
-
-        <ol className="list-decimal space-y-2 pl-6 text-muted-foreground">
-          {outline.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ol>
-
-        <p className="text-muted-foreground">
-          Questions about your data can be sent to{" "}
-          <a
-            href={`mailto:${siteConfig.contact.email}`}
-            className="font-medium text-primary-dark underline underline-offset-4"
-          >
-            {siteConfig.contact.email}
-          </a>
-          .
-        </p>
-      </div>
-    </>
-  );
+  return <LegalPage title="Privacy policy" sections={SECTIONS} />;
 }
