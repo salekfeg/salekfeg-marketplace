@@ -8,6 +8,14 @@ export function configureApp(app: INestApplication): void {
   // Standard security headers on every response.
   app.use(helmet());
 
+  // On the host there is one proxy in front. Without this, every visitor would share one
+  // address, and one person's failed sign-ins would lock out everybody.
+  if (process.env.NODE_ENV === 'production') {
+    (
+      app.getHttpAdapter().getInstance() as { set(k: string, v: number): void }
+    ).set('trust proxy', 1);
+  }
+
   // Parse incoming cookies before any guard or controller reads them.
   app.use(cookieParser());
 
