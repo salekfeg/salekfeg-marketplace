@@ -21,6 +21,7 @@ export interface AuthenticatedUser {
 
 export interface ValidatedSession {
   twoFactorVerified: boolean;
+  twoFactorPending: boolean;
   sessionId: string;
   user: AuthenticatedUser;
 }
@@ -94,6 +95,8 @@ export class SessionsService {
     return {
       sessionId: session.id,
       twoFactorVerified: session.twoFactorAt !== null,
+      // Turned on, but this sign-in has not entered a code yet.
+      twoFactorPending: !!session.user.totpEnabledAt && !session.twoFactorAt,
       user: {
         id: session.user.id,
         email: session.user.email,

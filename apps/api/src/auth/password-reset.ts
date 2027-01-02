@@ -13,6 +13,7 @@ import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
 import { createHash, randomBytes } from 'node:crypto';
 import { AccountStatus } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { emailHtml } from './email-layout.js';
 import { PasswordService } from './password.service.js';
 
 const LINK_MINUTES = 30;
@@ -42,7 +43,8 @@ export class EmailService {
           process.env.EMAIL_FROM?.trim() || 'Salekfeg <onboarding@resend.dev>',
         to,
         subject,
-        text,
+        text, // for email apps that show plain text
+        html: emailHtml(subject, text),
       }),
       signal: AbortSignal.timeout(10_000),
     });

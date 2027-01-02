@@ -92,7 +92,7 @@ export class TwoFactorService {
       .send(
         user.email,
         'Two-step sign-in is now on',
-        'Two-step sign-in was turned on for your Salekfeg admin account. If this was not you, reset your password and contact your team at once.',
+        'Two-step sign-in was turned on for your Salekfeg account. If this was not you, reset your password and contact support at once.',
       )
       .catch(() => {});
     return { backupCodes };
@@ -134,10 +134,47 @@ export class TwoFactorService {
     await this.pass(sessionId);
   }
 
-  private async find(user: AuthenticatedUser) {
-    if (!user.roles.includes('ADMIN')) {
-      throw new ForbiddenException('This is for administrators.');
+  // For a new phone. A current code or a backup code proves it is really them.
+  async remove(
+    user: AuthenticatedUser,
+    sessionId: string,
+    code: string,
+    forNewDevice: boolean,
+  ) {
+    if (!forNewDevice && user.roles.includes('ADMIN')) {
+      throw new ForbiddenException(
+        'Administrators cannot turn two-step sign-in off.',
+      );
     }
+    await this.verify(user, sessionId, code);
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        totpSecret: null,
+        totpEnabledAt: null,
+        totpLastStep: null,
+        backupCodeHashes: [],
+      },
+    });
+    // An admin is locked out of admin actions until the new device is set up.
+    await this.prisma.session.updateMany({
+      where: { userId: user.id },
+      data: { twoFactorAt: null },
+    });
+    await this.record(
+      user.id,
+      forNewDevice ? 'user.two_factor_reset' : 'user.two_factor_disabled',
+    );
+    await this.email
+      .send(
+        user.email,
+        'Your two-step sign-in changed',
+        'Two-step sign-in was removed from your Salekfeg account, to turn it off or to set up a new device. If this was not you, reset your password at once.',
+      )
+      .catch(() => {});
+  }
+
+  private async find(user: AuthenticatedUser) {
     return this.prisma.user.findUniqueOrThrow({
       where: { id: user.id },
       select: {
@@ -210,5 +247,27 @@ export class TwoFactorController {
     @Body() dto: CodeDto,
   ) {
     return this.twoFactor.verify(user, req.sessionId, dto.code);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 15 * 60 * 1000 } })
+  @Post('reset')
+  @HttpCode(204)
+  reset(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Signed,
+    @Body() dto: CodeDto,
+  ) {
+    return this.twoFactor.remove(user, req.sessionId, dto.code, true);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 15 * 60 * 1000 } })
+  @Post('disable')
+  @HttpCode(204)
+  disable(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Signed,
+    @Body() dto: CodeDto,
+  ) {
+    return this.twoFactor.remove(user, req.sessionId, dto.code, false);
   }
 }

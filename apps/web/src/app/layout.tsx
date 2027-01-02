@@ -1,3 +1,4 @@
+import { TwoFactorGate } from "@/components/admin/two-factor-gate";
 import { VerifyBanner } from "@/components/auth/verify-banner";
 import type { Metadata } from "next";
 import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* Every page renders inside this one <main>. Pages must not add their own. */}
           <main id="main-content" className="flex flex-1 flex-col">
             <VerifyBanner />
-            {children}
+            <TwoFactorGate>{children}</TwoFactorGate>
           </main>
           <SiteFooter />
           <Greeter />

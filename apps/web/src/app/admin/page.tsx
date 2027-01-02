@@ -18,7 +18,7 @@ export default function AdminPage() {
         text="Review applications, look up orders and bookings, and step in when something goes wrong. Every decision is recorded in the audit log."
       />
       <div className="mx-auto w-full max-w-5xl px-6 pb-16">
-        <TwoFactorGate>
+        <TwoFactorGate required>
           <AdminDashboard />
         </TwoFactorGate>
       </div>

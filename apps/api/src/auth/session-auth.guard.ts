@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -34,6 +35,15 @@ export class SessionAuthGuard implements CanActivate {
     if (!validated) {
       // Missing, unknown, expired and suspended all look identical to the caller.
       throw new UnauthorizedException(AUTH_REQUIRED_MESSAGE);
+    }
+
+    // Until the code is entered, a password alone opens only these.
+    const allowed = /^\/auth\/(me|logout|two-factor)(\/|$)/;
+    if (validated.twoFactorPending && !allowed.test(request.path)) {
+      throw new ForbiddenException({
+        error: 'TWO_FACTOR_REQUIRED',
+        message: 'Enter the code from your authenticator app.',
+      });
     }
 
     request.user = validated.user;

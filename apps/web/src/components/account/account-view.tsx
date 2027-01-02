@@ -3,6 +3,7 @@
 import { Mail, MonitorSmartphone, ShieldCheck, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { TwoFactorCard } from "@/components/account/two-factor-card";
 import { AccountLinks } from "@/components/account/account-links";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
@@ -140,6 +141,7 @@ export function AccountView() {
         </dl>
       </section>
       <AccountLinks />
+      <TwoFactorCard />
       </div>
 
       <section className="rounded-2xl border border-border bg-card p-6">

@@ -1,5 +1,6 @@
 "use client";
 
+import { ShieldCheck } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -9,7 +10,8 @@ import { apiRequest } from "@/lib/api";
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 // Shows the admin screens only after the second step. The server enforces it too.
-export function TwoFactorGate({ children }: { children: ReactNode }) {
+// `required` makes setup compulsory (admin screens). Without it, a code is asked only if it is on.
+export function TwoFactorGate({ children, required = false, setupNow = false }: { children: ReactNode; required?: boolean; setupNow?: boolean }) {
   const { user } = useAuth();
   const isAdmin = user?.roles.includes("ADMIN") ?? false;
   const [status, setStatus] = useState<{ enabled: boolean; verified: boolean } | null>(null);
@@ -19,14 +21,16 @@ export function TwoFactorGate({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!user) return;
     apiRequest<{ enabled: boolean; verified: boolean }>("/auth/two-factor")
       .then(setStatus)
       .catch((e) => setError(message(e)));
-  }, [isAdmin]);
+  }, [user]);
 
   // Everyone else sees whatever the dashboard shows to people who are not admins.
-  if (!isAdmin || (status?.verified && !codes)) return children;
+  const needsCode = !!status?.enabled && !status.verified;
+  const needsSetup = (required && isAdmin && !status?.verified) || (setupNow && !status?.enabled);
+  if (!user || (!codes && !needsCode && !needsSetup)) return children;
 
   async function start() {
     setError("");
@@ -41,6 +45,8 @@ export function TwoFactorGate({ children }: { children: ReactNode }) {
     try {
       if (status?.enabled) {
         await apiRequest("/auth/two-factor/verify", { method: "POST", body: { code } });
+        window.location.reload();
+        return;
       } else {
         const result = await apiRequest<{ backupCodes: string[] }>("/auth/two-factor/enable", {
           method: "POST",
@@ -56,8 +62,14 @@ export function TwoFactorGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <section className="mx-auto max-w-md space-y-4 rounded-2xl border border-border bg-card p-6">
-      <h2 className="text-xl font-semibold">Two-step sign-in</h2>
+    <section className="mx-auto my-10 max-w-md space-y-4 rounded-2xl border border-border bg-card p-8 text-center shadow-sm">
+      <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-muted">
+        <ShieldCheck aria-hidden="true" className="size-7" />
+      </span>
+      <h2 className="text-2xl font-semibold">{status?.enabled && !codes ? "Enter your code" : "Protect your account"}</h2>
+      <p className="text-sm text-muted-foreground">
+        A second step keeps your account safe, even if someone learns your password. It takes about a minute.
+      </p>
       {codes ? (
         <>
           <p className="text-sm">
@@ -68,13 +80,17 @@ export function TwoFactorGate({ children }: { children: ReactNode }) {
               <li key={c}>{c}</li>
             ))}
           </ul>
-          <Button onClick={() => setCodes(null)}>I have saved them</Button>
+          <Button onClick={() => window.location.reload()}>I have saved them</Button>
         </>
       ) : !status ? (
         <p>Loading…</p>
       ) : !status.enabled && !setup ? (
         <>
-          <p className="text-sm">Admins need an authenticator app, such as Google Authenticator.</p>
+          <ol className="space-y-2 text-left text-sm">
+            <li>1. Install Google Authenticator or Microsoft Authenticator.</li>
+            <li>2. Scan the code we show you.</li>
+            <li>3. Enter the 6 digits and save your backup codes.</li>
+          </ol>
           <Button onClick={start}>Set it up</Button>
         </>
       ) : (
